@@ -16,7 +16,7 @@
     ['scara.html',      { en: 'SCARA',        fr: 'SCARA' },         'R-R-P-R'],
     ['articulated.html',{ en: '6-axis robot', fr: 'Robot 6 axes' },  '6 × R'],
     ['cobot.html',      { en: 'Cobot',        fr: 'Cobot' },         '6 × R'],
-    ['redundant.html',  { en: '7-axis robot', fr: 'Robot 7 axes' },  '7 × R'],
+    ['redundant.html',  { en: 'Redundant robot (7 axes)', fr: 'Robot redondant (7 axes)' },  '7 × R'],
     ['delta.html',      { en: 'Delta',        fr: 'Delta' },         'parallel / parallèle'],
     ['hexapod.html',    { en: 'Hexapod',      fr: 'Hexapode' },      '6-UPS'],
     ['mobile.html',     { en: 'Mobile robot', fr: 'Robot mobile' },  '2 wheels / 2 roues'],
@@ -33,8 +33,9 @@
   // the Robots menu, by the usual classification: manipulators (fixed) and mobile robots
   const MENU_ROBOTS = [
     [{ en: 'Manipulators (fixed)', fr: 'Robots manipulateurs (fixes)' }, [
-      [{ en: 'Serial', fr: 'Série' }, ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html', 'cobot.html', 'redundant.html']],
-      [{ en: 'Parallel', fr: 'Parallèles' }, ['delta.html', 'hexapod.html']]]],
+      [{ en: 'Industrial, serial', fr: 'Industriels, série' }, ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html']],
+      [{ en: 'Industrial, parallel', fr: 'Industriels, parallèles' }, ['delta.html', 'hexapod.html']],
+      [{ en: 'Collaborative (cobots)', fr: 'Collaboratifs (cobots)' }, ['cobot.html', 'redundant.html']]]],
     [{ en: 'Mobile robots', fr: 'Robots mobiles' }, [
       [{ en: 'On wheels', fr: 'À roues' }, ['mobile.html', 'wheels.html']],
       [{ en: 'On tracks', fr: 'À chenilles' }, ['anatomy-tracked.html']],

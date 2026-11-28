@@ -18,7 +18,7 @@ const FAMILIES = [
     [['SCARA', 'SCARA'], 'R-R-P-R', ['Very fast for assembling small parts on a table.', 'Très rapide pour assembler de petites pièces sur une table.'], 'scara.html', 'scara.html#anatomy', 'anatomy-scara'],
     [['6-axis', '6 axes'], '6 × R', ['The arm of car factories: strong, fast, inside a cage.', 'Le bras des usines automobiles : fort, rapide, dans une cage.'], 'articulated.html', 'articulated.html#anatomy', 'anatomy'],
     [['Cobot', 'Cobot'], '6 × R', ['A gentle arm that works next to people, without a cage.', 'Un bras doux qui travaille à côté des personnes, sans cage.'], 'cobot.html', 'cobot.html#anatomy', 'anatomy-cobot'],
-    [['7-axis', '7 axes'], '7 × R', ['One joint too many, on purpose: the elbow moves, the tool stays still.', 'Une articulation de trop, exprès : le coude bouge, l\'outil reste immobile.'], 'redundant.html', 'redundant.html#inside', 'robot-redundant']]],
+    [['Redundant (7-axis)', 'Redondant (7 axes)'], '7 × R', ['One joint too many, on purpose: the elbow moves, the tool stays still.', 'Une articulation de trop, exprès : le coude bouge, l\'outil reste immobile.'], 'redundant.html', 'redundant.html#inside', 'robot-redundant']]],
   ['par', ['Parallel', 'Parallèles'], ['Several chains hold one platform.', 'Plusieurs chaînes tiennent une plateforme.'], [
     [['Delta', 'Delta'], ['Parallel', 'Parallèle'], ['Picks hundreds of chocolates per minute.', 'Prend des centaines de chocolats par minute.'], 'delta.html', 'delta.html#anatomy', 'anatomy-delta'],
     [['Hexapod', 'Hexapode'], '6-UPS', ['Six legs move a platform in 6 directions: flight simulators.', 'Six jambes bougent une plateforme dans 6 directions : simulateurs de vol.'], 'hexapod.html', 'hexapod.html#anatomy', 'anatomy-stewart']]],
@@ -33,6 +33,38 @@ const FAMILIES = [
     [['Drone', 'Drone'], ['4 rotors', '4 hélices'], ['Four propellers: it flies, tilts and turns.', 'Quatre hélices : il vole, s\'incline et tourne.'], null, 'anatomy-quadrotor.html', 'anatomy-quadrotor'],
     [['Underwater robot', 'Robot sous-marin'], ['AUV', 'AUV'], ['A torpedo that dives alone and finds its way without GPS.', 'Une torpille qui plonge seule et trouve son chemin sans GPS.'], null, 'anatomy-auv.html', 'anatomy-auv']]]
 ];
+// several ways to classify the same robots (by page of the robot: its interactive page or else its anatomy page).
+// Each view: [id, name, what is classified, [[group id, name, sentence, [robot pages]], ...]]
+const VIEWS = [
+  ['tree', ['Tree of robot types', 'Arbre des types de robots'], ['Three big families: manipulator robotics (arms fixed to the ground), mobile robotics (robots that move around) and special robotics (the others), then their branches. Dashed: types that have no page yet.', 'Trois grandes familles : la robotique manipulatrice (des bras fixés au sol), la robotique mobile (des robots qui se déplacent) et la robotique spéciale (les autres), puis leurs branches. En pointillés : les types qui n\'ont pas encore de page.'], [
+    ['t-ind', ['Manipulators › serial › industrial', 'Manipulatrice › série › industriels'], ['One chain of joints, fast and strong, in a cell.', 'Une seule chaîne d\'articulations, rapides et forts, dans une cellule.'], ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html']],
+    ['t-cob', ['Manipulators › serial › collaborative', 'Manipulatrice › série › collaboratifs'], ['Cobots: they work next to people, without a cage.', 'Les cobots : ils travaillent à côté des personnes, sans cage.'], ['cobot.html', 'redundant.html']],
+    ['t-par', ['Manipulators › parallel', 'Manipulatrice › parallèles'], ['Several chains hold one platform.', 'Plusieurs chaînes tiennent une plateforme.'], ['delta.html', 'hexapod.html']],
+    ['t-leg', ['Mobile › legged', 'Mobile › à pattes'], ['Humanoids on two legs, quadrupeds on four.', 'Humanoïdes sur deux jambes, quadrupèdes sur quatre.'], ['anatomy-humanoid.html', 'anatomy-quadruped.html']],
+    ['t-whl', ['Mobile › wheels and tracks', 'Mobile › à roues et à chenilles'], ['They roll on the ground.', 'Ils roulent sur le sol.'], ['mobile.html', 'wheels.html', 'anatomy-tracked.html']],
+    ['t-air', ['Mobile › aerial', 'Mobile › aériens'], ['They fly.', 'Ils volent.'], ['anatomy-quadrotor.html']],
+    ['t-sea', ['Mobile › underwater', 'Mobile › sous-marins'], ['They dive.', 'Ils plongent.'], ['anatomy-auv.html']]]],
+  ['struct', ['Mechanical structure', 'Structure mécanique'], ['How the robot is built: one chain of joints (serial), several chains (parallel), or a body that moves (wheels, legs, propellers).', 'Comment le robot est construit : une seule chaîne d\'articulations (série), plusieurs chaînes (parallèle), ou un corps qui se déplace (roues, pattes, hélices).'], null],
+  ['use', ['Use (ISO 8373)', 'Usage (ISO 8373)'], ['What the robot is used for and how close it works to people. The ISO 8373 standard separates industrial robots, collaborative robots and service robots.', 'À quoi sert le robot et à quelle distance des personnes il travaille. La norme ISO 8373 sépare les robots industriels, les robots collaboratifs et les robots de service.'], [
+    ['ind', ['Industrial robots', 'Robots industriels'], ['Fast and strong, in a cell behind a fence or a light curtain.', 'Rapides et forts, dans une cellule derrière une barrière ou un rideau lumineux.'], ['gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html', 'delta.html', 'hexapod.html']],
+    ['cob', ['Collaborative robots (cobots)', 'Robots collaboratifs (cobots)'], ['Built to work next to people without a cage: limited force and speed, sensitive joints.', 'Faits pour travailler à côté des personnes sans cage : effort et vitesse limités, articulations sensibles.'], ['cobot.html', 'redundant.html']],
+    ['srv', ['Service robots', 'Robots de service'], ['They help people outside the factory: logistics, hospitals, shops, homes.', 'Ils aident les personnes hors de l\'usine : logistique, hôpitaux, magasins, maisons.'], ['mobile.html', 'anatomy-humanoid.html']],
+    ['fld', ['Field and exploration robots', 'Robots de terrain et d\'exploration'], ['They go where it is hard or dangerous: rubble, stairs, sky, sea.', 'Ils vont là où c\'est difficile ou dangereux : gravats, escaliers, ciel, mer.'], ['anatomy-tracked.html', 'anatomy-quadruped.html', 'anatomy-quadrotor.html', 'anatomy-auv.html']],
+    ['edu', ['To learn', 'Pour apprendre'], ['Simple models to understand the basics.', 'Des modèles simples pour comprendre les bases.'], ['arm.html', 'wheels.html']]]],
+  ['geo', ['Geometry of the arm', 'Géométrie du bras'], ['For arms only: the type of the first three joints (R = turns, P = slides) gives the shape of the workspace.', 'Pour les bras seulement : le type des trois premières liaisons (R = tourne, P = glisse) donne la forme de l\'espace de travail.'], [
+    ['car', ['Cartesian (PPP)', 'Cartésien (PPP)'], ['A box-shaped workspace.', 'Un espace de travail en forme de boîte.'], ['gantry.html']],
+    ['cyl', ['Cylindrical (RPP)', 'Cylindrique (RPP)'], ['A workspace shaped like a thick tube.', 'Un espace de travail en forme de tube épais.'], ['cylindrical.html']],
+    ['sph', ['Spherical (RRP)', 'Sphérique (RRP)'], ['A workspace shaped like a thick sphere shell.', 'Un espace de travail en forme de coquille sphérique épaisse.'], ['spherical.html']],
+    ['sca', ['SCARA (RRP, vertical axes)', 'SCARA (RRP, axes verticaux)'], ['Rigid vertically, compliant sideways: assembly on a table.', 'Rigide verticalement, souple latéralement : assemblage sur une table.'], ['scara.html']],
+    ['ant', ['Articulated (RRR)', 'Anthropomorphe (RRR)'], ['Like a human arm: shoulder, elbow, wrist.', 'Comme un bras humain : épaule, coude, poignet.'], ['arm.html', 'articulated.html', 'cobot.html', 'redundant.html']],
+    ['prl', ['Parallel', 'Parallèle'], ['Several legs hold one platform: light and very fast, or very stiff.', 'Plusieurs jambes tiennent une plateforme : léger et très rapide, ou très rigide.'], ['delta.html', 'hexapod.html']]]],
+  ['env', ['Where it moves', 'Milieu de déplacement'], ['Fixed to the ground, or moving on the ground, in the air or in the water.', 'Fixé au sol, ou se déplaçant sur le sol, dans l\'air ou dans l\'eau.'], [
+    ['fix', ['Fixed (manipulators)', 'Fixes (manipulateurs)'], ['Bolted to the floor, a table or a ceiling.', 'Vissés au sol, sur une table ou au plafond.'], ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html', 'cobot.html', 'redundant.html', 'delta.html', 'hexapod.html']],
+    ['rol', ['On the ground: wheels and tracks', 'Au sol : roues et chenilles'], ['Efficient on flat ground.', 'Efficaces sur un sol plat.'], ['mobile.html', 'wheels.html', 'anatomy-tracked.html']],
+    ['wlk', ['On the ground: legs', 'Au sol : pattes'], ['Step over obstacles and climb stairs.', 'Enjambent les obstacles et montent les escaliers.'], ['anatomy-humanoid.html', 'anatomy-quadruped.html']],
+    ['sky', ['In the air', 'Dans l\'air'], ['Fly with propellers.', 'Volent avec des hélices.'], ['anatomy-quadrotor.html']],
+    ['sea', ['In the water', 'Dans l\'eau'], ['Dive and navigate without GPS.', 'Plongent et naviguent sans GPS.'], ['anatomy-auv.html']]]]
+];
 const t = (x) => (Array.isArray(x) ? tx(x[0], x[1]) : tx(x));
 const card = ([n, k, d, page, anat, img]) => {
   const main = page || anat;
@@ -40,15 +72,75 @@ const card = ([n, k, d, page, anat, img]) => {
   return `<div class="anat-card rcat-card"><a class="anat-img" href="${main}" tabindex="-1" aria-hidden="true"><img class="th-light" src="thumbs/${img}.jpg" alt="" width="670" height="500" loading="lazy" decoding="async"><img class="th-dark" src="thumbs/${img}-dark.jpg" alt="" width="670" height="500" loading="lazy" decoding="async"><i>${t(k)}</i></a><b><a href="${main}">${t(n)}</a></b><em>${t(d)}</em><span class="rcat-btns">${btns}</span></div>`;
 };
 const total = FAMILIES.reduce((a, f) => a + f[3].length, 0);
+const ALL = FAMILIES.flatMap((f) => f[3]);
+// the tree drawn at the top of the tree view: two families, then branches, then the robots (links)
+const leaf = (pg, col) => { const r = ALL.find((x) => (x[3] || x[4]) === pg); return `<li><a href="${pg}" style="--g:${col}">${t(r[0])}</a></li>`; };
+const soon = (n, col) => `<li><span class="rt-soon" style="--g:${col}" title="${tx('coming soon', 'bientôt')}">${t(n)}</span></li>`;
+// the colour of each branch (the same as the group badges of the carousel)
+const TCOL = { 'Serial': '#2563eb', 'Industrial': '#2563eb', 'Collaborative (cobots)': '#16a34a', 'Parallel': '#9333ea', 'Cable-driven': '#0891b2', 'Ground: wheels and tracks': '#ea580c', 'Ground: legs': '#d97706', 'Aerial': '#0284c7', 'Marine': '#4338ca', 'Space': '#64748b', 'Mobile manipulators': '#db2777', 'Worn by a person': '#db2777', 'Medical': '#db2777', 'Soft and micro': '#db2777', 'In groups': '#db2777' };
+const node = (name, kids, leaves, later, col = TCOL[name[0]] || '#2563eb') => `<li><span class="rt-n" style="--g:${col}">${t(name)}</span><ul>${(kids || []).join('')}${(leaves || []).map((x) => leaf(x, col)).join('')}${(later || []).map((x) => soon(x, col)).join('')}</ul></li>`;
+// the illustrated tree (a mind map read from left to right): root → 3 families → branches → robots (round photos) and types to come
+const FAMS3 = [
+  [['Manipulator robotics', 'Robotique manipulatrice'], '#2563eb', [
+    [['Serial · industrial', 'Série · industriels'], '#2563eb', ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html'], []],
+    [['Serial · cobots', 'Série · cobots'], '#16a34a', ['cobot.html', 'redundant.html'], []],
+    [['Parallel', 'Parallèles'], '#9333ea', ['delta.html', 'hexapod.html'], []],
+    [['Cable-driven', 'À câbles'], '#0891b2', [], [['Cable robot', 'Robot à câbles']]]]],
+  [['Mobile robotics', 'Robotique mobile'], '#ea580c', [
+    [['Wheels and tracks', 'Roues et chenilles'], '#ea580c', ['mobile.html', 'wheels.html', 'anatomy-tracked.html'], [['Self-driving vehicle', 'Véhicule autonome']]],
+    [['Legged', 'À pattes'], '#d97706', ['anatomy-humanoid.html', 'anatomy-quadruped.html'], [['Six-legged walker', 'Hexapode marcheur']]],
+    [['Aerial', 'Aériens'], '#0284c7', ['anatomy-quadrotor.html'], [['Fixed wing', 'Voilure fixe']]],
+    [['Marine', 'Marins'], '#4338ca', ['anatomy-auv.html'], [['ROV', 'ROV'], ['Surface drone', 'Drone de surface']]],
+    [['Space', 'Spatiaux'], '#64748b', [], [['Planetary rover', 'Rover planétaire'], ['Space arm', 'Bras spatial']]]]],
+  [['Special robotics', 'Robotique spéciale'], '#db2777', [
+    [['Mobile manipulators', 'Manipulateurs mobiles'], '#db2777', [], [['Arm on a mobile base', 'Bras sur base mobile']]],
+    [['Worn by a person', 'Portés par l\'humain'], '#db2777', [], [['Exoskeleton', 'Exosquelette'], ['Prosthesis', 'Prothèse']]],
+    [['Medical', 'Médicaux'], '#db2777', [], [['da Vinci', 'da Vinci'], ['Tele-ultrasound', 'Télé-échographie']]],
+    [['Soft, micro and swarms', 'Souples, micro et essaims'], '#db2777', [], [['Soft robot', 'Robot souple'], ['Micro-robot', 'Micro-robot'], ['Swarm', 'Essaim']]]]]
+];
+const avatar = (pg, col) => { const r = ALL.find((x) => (x[3] || x[4]) === pg); return `<a class="it-leaf" href="${pg}" style="--g:${col}"><span class="it-ph"><img class="th-light" src="thumbs/${r[5]}.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"><img class="th-dark" src="thumbs/${r[5]}-dark.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span>${t(r[0])}</span></a>`; };
+let ROWN = 1;
+const TREE = `<div class="itree">
+            <svg class="it-lines" aria-hidden="true"></svg>
+            <div class="it-grid">
+              <div class="it-root" style="grid-row:1 / ${FAMS3.reduce((a, f) => a + f[2].length, 0) + 1}">${tx('Types of robots', 'Types de robots')}</div>
+              ${FAMS3.map(([fn, fc, brs]) => { const r0 = ROWN; ROWN += brs.length; return `<div class="it-fam" style="--g:${fc};grid-row:${r0} / ${r0 + brs.length}"><b>${t(fn)}</b></div>` + brs.map(([bn, bc, rob, soon], k) => `<div class="it-br" data-fam="${fn[0]}" style="--g:${bc};grid-row:${r0 + k}"><b>${t(bn)}</b><i>${rob.length ? `${rob.length} ${tx('robots', 'robots')}` : tx('coming soon', 'bientôt')}</i></div><div class="it-leaves" style="--g:${bc};grid-row:${r0 + k}">${rob.map((pg) => avatar(pg, bc)).join('')}${soon.map((n) => `<span class="it-soon">${t(n)}</span>`).join('')}</div>`).join(''); }).join('')}
+            </div>
+          </div>`;
 const html = `<!-- anatomy-home -->
         <div class="anat-home rcat" id="robots">
           <span id="inside"></span>
-          <h3>${tx('All the robots, by family', 'Tous les robots, par famille')}</h3>
+          <h3>${tx('All the robots, classified', 'Tous les robots, classés')}</h3>
           <p>${tx('Model: the interactive robot (joints, kinematic diagram, DH table). Anatomy: inside the robot in 3D (motors, gearboxes, cables).', 'Modèle : le robot interactif (articulations, schéma cinématique, tableau DH). Anatomie : l\'intérieur du robot en 3D (moteurs, réducteurs, câbles).')}</p>
-          <div class="anat-filter" role="group" aria-label="${tx('Type of robot', 'Type de robot')}"><button type="button" data-f="all" aria-pressed="true">${tx('All', 'Tous')} <i>${total}</i></button>${FAMILIES.map(([id, name, , list]) => `<button type="button" data-f="${id}" aria-pressed="false">${t(name)} <i>${list.length}</i></button>`).join('')}</div>
-          <div class="rcat-groups">${['ser', 'par', 'mob', 'leg', 'air'].map((k) => FAMILIES.find((f) => f[0] === k)).map(([id, name, d, list]) => `<section class="anat-group rcat-group" data-type="${id}" style="--n:${Math.min(4, list.length)}"><div class="anat-gh"><h4>${t(name)}</h4><span>${t(d)}</span></div><div class="anat-grid rcat-row">${list.map(card).join('')}</div></section>`).join('')}</div>
+          <div class="rcat-by" role="tablist" aria-label="${tx('Classify the robots by', 'Classer les robots par')}"><span>${tx('Classify by:', 'Classer par :')}</span>${VIEWS.map(([id, name], k) => `<button type="button" role="tab" data-v="${id}" aria-selected="${k === 0}">${t(name)}</button>`).join('')}</div>
+${VIEWS.map(([vid, , why, groups], k) => {
+  const G = groups || ['ser', 'par', 'mob', 'leg', 'air'].map((g) => FAMILIES.find((f) => f[0] === g)).map(([id, name, d, list]) => [id, name, d, list]);
+  const listOf = (l) => (typeof l[0] === 'string' ? l.map((pg) => ALL.find((r) => (r[3] || r[4]) === pg)) : l);
+  return `          <div class="rcat-view" data-view="${vid}"${k ? ' hidden' : ''}>
+          <p class="rcat-why">${t(why)}</p>
+          ${vid === 'tree' ? TREE : ''}
+          <div class="anat-filter" role="group" aria-label="${tx('Type of robot', 'Type de robot')}"><button type="button" data-f="all" aria-pressed="true">${tx('All', 'Tous')} <i>${G.reduce((a, g) => a + g[3].length, 0)}</i></button>${G.map(([id, name, , list]) => `<button type="button" data-f="${id}" aria-pressed="false">${t(name)} <i>${list.length}</i></button>`).join('')}</div>
+          <div class="rcat-groups">${G.map(([id, name, d, list]) => `<section class="anat-group rcat-group" data-type="${id}" style="--n:${Math.min(4, list.length)}"><div class="anat-gh"><h4>${t(name)}</h4><span>${t(d)}</span></div><div class="anat-grid rcat-row">${listOf(list).map(card).join('')}</div></section>`).join('')}</div>
+          </div>`;
+}).join('\n')}
         </div>
-          <script>document.querySelectorAll('.anat-filter button').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.f; document.querySelectorAll('.anat-filter button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); document.querySelectorAll('.anat-group').forEach((g) => { g.hidden = f !== 'all' && g.dataset.type !== f; }); }));</script>
+          <script>(function () { var root = document.getElementById('robots');
+            root.querySelectorAll('.rcat-by button').forEach(function (b) { b.addEventListener('click', function () { root.querySelectorAll('.rcat-by button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); }); root.querySelectorAll('.rcat-view').forEach(function (v) { v.hidden = v.dataset.view !== b.dataset.v; }); }); });
+            // the curved branches of the illustrated tree, drawn from the real positions of its boxes
+            function drawTree() { var tr = root.querySelector('.itree'); if (!tr || !tr.offsetParent) return; var svg = tr.querySelector('.it-lines'), b = tr.getBoundingClientRect(), out = '';
+              if (getComputedStyle(svg).display === 'none') return; svg.setAttribute('width', b.width); svg.setAttribute('height', b.height);
+              var P = function (el, side) { var r = el.getBoundingClientRect(); return [side ? r.right - b.left : r.left - b.left, r.top - b.top + r.height / 2]; };
+              var C = function (a, z, col, w, dash) { var mx = (a[0] + z[0]) / 2; out += '<path d="M' + a[0] + ',' + a[1] + ' C' + mx + ',' + a[1] + ' ' + mx + ',' + z[1] + ' ' + z[0] + ',' + z[1] + '" stroke="' + col + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"' + (dash ? ' stroke-dasharray="2 6"' : '') + ' opacity=".75"/>'; };
+              var rt = tr.querySelector('.it-root'), fams = tr.querySelectorAll('.it-fam');
+              fams.forEach(function (f) { var col = getComputedStyle(f).getPropertyValue('--g').trim(); C(P(rt, 1), P(f, 0), col, 3.5);
+                var name = f.textContent; });
+              tr.querySelectorAll('.it-br').forEach(function (br) { var col = getComputedStyle(br).getPropertyValue('--g').trim(), row = br.style.gridRow; var fam = [].find.call(fams, function (f) { var g = f.style.gridRow.split('/').map(function (x) { return parseInt(x, 10); }), rr = parseInt(row, 10); return rr >= g[0] && rr < g[1]; });
+                if (fam) C(P(fam, 1), P(br, 0), col, 2.5); var lv = br.nextElementSibling; if (lv && lv.firstElementChild) { var a = P(br, 1), z = P(lv.firstElementChild, 0); C(a, [z[0] - 8, a[1]], col, 2, true); } });
+              svg.innerHTML = out; }
+            addEventListener('resize', drawTree); addEventListener('load', drawTree); setTimeout(drawTree, 300);
+            root.querySelectorAll('.rcat-by button').forEach(function (b) { b.addEventListener('click', function () { setTimeout(drawTree, 30); }); });
+            if (window.ResizeObserver) new ResizeObserver(drawTree).observe(root);
+            root.querySelectorAll('.rcat-view').forEach(function (v) { v.querySelectorAll('.anat-filter button').forEach(function (b) { b.addEventListener('click', function () { var f = b.dataset.f; v.querySelectorAll('.anat-filter button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); v.querySelectorAll('.anat-group').forEach(function (g) { g.hidden = f !== 'all' && g.dataset.type !== f; }); }); }); }); })();</script>
         <!-- /anatomy-home -->
 `;
 const file = path.join(root, 'index.html'); let h = fs.readFileSync(file, 'utf8');
