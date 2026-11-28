@@ -2221,6 +2221,7 @@ body.compare { --cmpw: 1120px; }
 .cmpx-sec { margin: 0.5rem 0 0; padding-bottom: 0.2rem; font-size: 0.85rem; border-bottom-width: 1.5px; } .cmpx-sec svg { width: 15px; height: 15px; }
 .cmpx-row { padding: 0.28rem 0; } .cmpx-lab { flex-direction: row; align-items: baseline; gap: 0.4rem; font-size: 0.78rem; } .cmpx-val { font-size: 0.82rem; line-height: 1.25; }
 .cmpx-back { margin: 0.8rem auto 1rem; }
+.cmpx-img > a { position: absolute; inset: 0; display: block; } .cmpx-img img { transition: transform 0.25s ease; } .cmpx-img a:hover img { transform: scale(1.06); } .cmpx-img a:focus-visible { outline: 3px solid var(--g); outline-offset: -3px; }
 .cmpx-kick { display: none; } .cmpx-top .lead { max-width: 52rem; }
 .cmpx-img { height: 82px; } .cmpx-rb { flex-flow: row wrap; justify-content: center; column-gap: 0.5rem; } .cmpx-img, .cmpx-grp { flex: 0 0 100%; }
 .cmpx-empty { text-align: center; color: var(--muted); padding: 2rem 0; }

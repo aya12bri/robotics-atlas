@@ -78,8 +78,8 @@ const html = `<!DOCTYPE html>
           if (!rs.length) { box.innerHTML = '<p class="cmpx-empty">' + L(UI.empty) + '</p>'; return; }
           var cols = '--n:' + n + ';grid-template-columns: minmax(130px, 200px) repeat(' + n + ', minmax(190px, 1fr))';
           var h = '<div class="cmpx-heads" style="' + cols + '"><div></div>' + rs.map(function (r) {
-            return '<div class="cmpx-rb" style="--g:' + r.col + '"><div class="cmpx-img">' + thumb(r, 'cmpx-ph') + '<button type="button" class="cmpx-x" data-rm="' + r.id + '" aria-label="' + L(UI.remove) + ' ' + L(r.name) + '">×</button></div>' +
-              '<span class="cmpx-grp"><b>' + L(r.fam) + '</b> › ' + L(r.br) + '</span><h2>' + L(r.name) + '</h2><div class="cmpx-kpi"><b>' + r.axes + '</b><span>' + L(UI.axes) + '</span></div><a class="btn" href="' + r.page + '">' + L(UI.open) + '</a></div>';
+            return '<div class="cmpx-rb" style="--g:' + r.col + '"><div class="cmpx-img"><a href="' + r.page + '" aria-label="' + L(UI.open) + ': ' + L(r.name) + '">' + thumb(r, 'cmpx-ph') + '</a><button type="button" class="cmpx-x" data-rm="' + r.id + '" aria-label="' + L(UI.remove) + ' ' + L(r.name) + '">×</button></div>' +
+              '<span class="cmpx-grp"><b>' + L(r.fam) + '</b> › ' + L(r.br) + '</span><h2>' + L(r.name) + '</h2><div class="cmpx-kpi"><b>' + r.axes + '</b><span>' + L(UI.axes) + '</span></div></div>';
           }).join('') + '</div>';
           SECTIONS.forEach(function (s) {
             h += '<div class="cmpx-sec"><svg viewBox="0 0 24 24" aria-hidden="true">' + s[2] + '</svg>' + (FR ? s[1] : s[0]) + '</div>';
