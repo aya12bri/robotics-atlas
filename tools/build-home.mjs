@@ -99,32 +99,6 @@ const FAMS3 = [
     [['Soft, micro and swarms', 'Souples, micro et essaims'], '#db2777', [], [['Soft robot', 'Robot souple'], ['Micro-robot', 'Micro-robot'], ['Swarm', 'Essaim']]]]]
 ];
 const avatar = (pg, col) => { const r = ALL.find((x) => (x[3] || x[4]) === pg); return `<a class="it-leaf" href="${pg}" style="--g:${col}"><span class="it-ph"><img class="th-light" src="thumbs/${r[5]}.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"><img class="th-dark" src="thumbs/${r[5]}-dark.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span>${t(r[0])}</span></a>`; };
-// the comparison table: every robot once, with all its criteria. [page, structure, use, geometry, where it moves (key)]
-const CMPD = [
-  ['arm.html', ['Serial', 'Série'], ['To learn', 'Pour apprendre'], ['Articulated RRR', 'Anthropomorphe RRR'], 'fix'],
-  ['gantry.html', ['Serial', 'Série'], ['Industrial', 'Industriel'], ['Cartesian PPP', 'Cartésien PPP'], 'fix'],
-  ['cylindrical.html', ['Serial', 'Série'], ['Industrial', 'Industriel'], ['Cylindrical RPP', 'Cylindrique RPP'], 'fix'],
-  ['spherical.html', ['Serial', 'Série'], ['Industrial', 'Industriel'], ['Spherical RRP', 'Sphérique RRP'], 'fix'],
-  ['scara.html', ['Serial', 'Série'], ['Industrial', 'Industriel'], ['SCARA RRP', 'SCARA RRP'], 'fix'],
-  ['articulated.html', ['Serial', 'Série'], ['Industrial', 'Industriel'], ['Articulated RRR', 'Anthropomorphe RRR'], 'fix'],
-  ['cobot.html', ['Serial', 'Série'], ['Collaborative', 'Collaboratif'], ['Articulated RRR', 'Anthropomorphe RRR'], 'fix'],
-  ['redundant.html', ['Serial', 'Série'], ['Collaborative', 'Collaboratif'], ['Articulated RRR', 'Anthropomorphe RRR'], 'fix'],
-  ['delta.html', ['Parallel', 'Parallèle'], ['Industrial', 'Industriel'], ['Parallel', 'Parallèle'], 'fix'],
-  ['hexapod.html', ['Parallel', 'Parallèle'], ['Industrial', 'Industriel'], ['Parallel', 'Parallèle'], 'fix'],
-  ['mobile.html', ['Wheels', 'Roues'], ['Service', 'Service'], ['—', '—'], 'gnd'],
-  ['wheels.html', ['Wheels', 'Roues'], ['To learn', 'Pour apprendre'], ['—', '—'], 'gnd'],
-  ['anatomy-tracked.html', ['Tracks', 'Chenilles'], ['Field', 'Terrain'], ['—', '—'], 'gnd'],
-  ['anatomy-humanoid.html', ['Legs', 'Pattes'], ['Service', 'Service'], ['—', '—'], 'gnd'],
-  ['anatomy-quadruped.html', ['Legs', 'Pattes'], ['Field', 'Terrain'], ['—', '—'], 'gnd'],
-  ['anatomy-quadrotor.html', ['Propellers', 'Hélices'], ['Field', 'Terrain'], ['—', '—'], 'air'],
-  ['anatomy-auv.html', ['Propeller', 'Hélice'], ['Field', 'Terrain'], ['—', '—'], 'sea']
-];
-const ENV = { fix: ['Fixed', 'Fixe'], gnd: ['On the ground', 'Au sol'], air: ['Air', 'Air'], sea: ['Water', 'Eau'] };
-const ROWCOL = { 'cobot.html': '#16a34a', 'redundant.html': '#16a34a', 'delta.html': '#9333ea', 'hexapod.html': '#9333ea', 'mobile.html': '#ea580c', 'wheels.html': '#ea580c', 'anatomy-tracked.html': '#ea580c', 'anatomy-humanoid.html': '#d97706', 'anatomy-quadruped.html': '#d97706', 'anatomy-quadrotor.html': '#0284c7', 'anatomy-auv.html': '#4338ca' };
-const CMP = `<div class="cmp-f" role="group" aria-label="${tx('Where the robot moves', 'Où le robot se déplace')}"><button type="button" data-f="all" aria-pressed="true">${tx('All', 'Tous')} <i>${CMPD.length}</i></button>${Object.entries(ENV).map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="false">${t(n)} <i>${CMPD.filter((r) => r[4] === k).length}</i></button>`).join('')}</div>
-          <div class="cmp-wrap2"><table class="cmp-robots"><thead><tr>${[['Robot', 'Robot'], ['Structure', 'Structure'], ['Use (ISO 8373)', 'Usage (ISO 8373)'], ['Geometry of the arm', 'Géométrie du bras'], ['Where it moves', 'Milieu']].map((h) => `<th scope="col"><button type="button">${t(h)}</button></th>`).join('')}<th scope="col"><span class="vh">${tx('Link', 'Lien')}</span></th></tr></thead><tbody>
-          ${CMPD.map(([pg, st, use, geo, env]) => { const r = ALL.find((x) => (x[3] || x[4]) === pg), col = ROWCOL[pg] || '#2563eb'; return `<tr data-env="${env}" style="--g:${col}"><td><a class="cmp-n" href="${pg}"><span class="it-ph"><img class="th-light" src="thumbs/${r[5]}.jpg" alt="" width="36" height="36" loading="lazy" decoding="async"><img class="th-dark" src="thumbs/${r[5]}-dark.jpg" alt="" width="36" height="36" loading="lazy" decoding="async"></span><b>${t(r[0])}</b></a></td><td>${t(st)}</td><td><span class="cmp-u">${t(use)}</span></td><td>${t(geo)}</td><td>${t(ENV[env])}</td><td><a class="cmp-go" href="${pg}"><span>${r[3] ? tx('Model', 'Modèle') : tx('Anatomy', 'Anatomie')}</span> <span aria-hidden="true">→</span></a></td></tr>`; }).join('\n          ')}
-          </tbody></table></div>`;
 let ROWN = 1;
 const TREE = `<div class="itree">
             <svg class="it-lines" aria-hidden="true"></svg>
@@ -141,9 +115,6 @@ const html = `<!-- anatomy-home -->
           <h4 class="rcat-sub">${tx('The tree of robot types', 'L\'arbre des types de robots')}</h4>
           <p class="rcat-why">${tx('Three big families, then their branches. Click a robot to open it. Dashed: types that have no page yet.', 'Trois grandes familles, puis leurs branches. Cliquez sur un robot pour l\'ouvrir. En pointillés : les types qui n\'ont pas encore de page.')}</p>
           ${TREE}
-          <h4 class="rcat-sub">${tx('Compare all the robots', 'Comparer tous les robots')}</h4>
-          <p class="rcat-why">${tx('Each robot once, with all its criteria. Click a column title to sort.', 'Chaque robot une seule fois, avec tous ses critères. Cliquez sur un titre de colonne pour trier.')}</p>
-          ${CMP}
           <p class="cmp-more"><a class="btn" href="compare.html">${tx('Compare robots side by side →', 'Comparer des robots côte à côte →')}</a></p>
         </div>
           <script>(function () { var root = document.getElementById('robots');
@@ -159,12 +130,7 @@ const html = `<!-- anatomy-home -->
                 if (fam) C(P(fam, 1), P(br, 0), col, 2.5); var lv = br.nextElementSibling; if (lv && lv.firstElementChild) { var a = P(br, 1), z = P(lv.firstElementChild, 0); C(a, [z[0] - 8, a[1]], col, 2, true); } });
               svg.innerHTML = out; }
             addEventListener('resize', drawTree); addEventListener('load', drawTree); setTimeout(drawTree, 300);
-            if (window.ResizeObserver) new ResizeObserver(drawTree).observe(root);
-            // the comparison table: filters by where the robot moves, sorting by column
-            var tb = root.querySelector('.cmp-robots tbody');
-            root.querySelectorAll('.cmp-f button').forEach(function (b) { b.addEventListener('click', function () { root.querySelectorAll('.cmp-f button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); [].forEach.call(tb.rows, function (r) { r.hidden = b.dataset.f !== 'all' && r.dataset.env !== b.dataset.f; }); }); });
-            root.querySelectorAll('.cmp-robots th button').forEach(function (b, c) { b.addEventListener('click', function () { var up = b.getAttribute('aria-sort') !== 'ascending'; root.querySelectorAll('.cmp-robots th button').forEach(function (x) { x.removeAttribute('aria-sort'); }); b.setAttribute('aria-sort', up ? 'ascending' : 'descending');
-              [].slice.call(tb.rows).sort(function (p, q) { var a = p.cells[c].textContent.trim(), z = q.cells[c].textContent.trim(); return (up ? 1 : -1) * a.localeCompare(z, undefined, { numeric: true }); }).forEach(function (r) { tb.appendChild(r); }); }); }); })();</script>
+            if (window.ResizeObserver) new ResizeObserver(drawTree).observe(root); })();</script>
         <!-- /anatomy-home -->
 `;
 const file = path.join(root, 'index.html'); let h = fs.readFileSync(file, 'utf8');
