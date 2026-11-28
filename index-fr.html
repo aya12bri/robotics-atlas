@@ -396,7 +396,7 @@ const GCRUMB = [SI, SI, SI, SI, SI, SI, SC, ['Serial · collaborative · redunda
 ui.fam = 0;
 const GCOL = { 'Serial · industrial': '#2563eb', 'Serial · collaborative': '#16a34a', 'Serial · collaborative · redundant': '#16a34a', 'Parallel': '#9333ea', 'Ground · wheels': '#ea580c', 'Ground · tracks': '#ea580c', 'Ground · legs': '#d97706', 'Aerial': '#0284c7', 'Marine': '#4338ca' };   // one colour per group
 window.RA_GCOL = GCRUMB.map((c) => GCOL[c[0]] || '#2563eb');   // the turntables of the 3D carousel take the colour of their group
-cards.forEach((c, k) => { const h = c.querySelector('h2'); if (h && GCRUMB[k]) h.insertAdjacentHTML('beforebegin', `<span class="gcrumb" style="--g:${GCOL[GCRUMB[k][0]] || '#2563eb'}"><i></i>${L(...GCRUMB[k])}</span>`); });
+cards.forEach((c, k) => { const h = c.querySelector('h2'); if (h && GCRUMB[k]) h.insertAdjacentHTML('beforebegin', `<span class="gcrumb" style="--g:${GCOL[GCRUMB[k][0]] || '#2563eb'}">${L(...GCRUMB[k]).split(' · ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : `<b>${w}</b>`)).join('<i aria-hidden="true">›</i>')}</span>`); });
 { const m = document.createElement('div'); m.className = 'gal-metro'; m.setAttribute('role', 'tablist'); m.setAttribute('aria-label', L('Families of robots', 'Familles de robots'));
   m.innerHTML = GFAM.map(([en, fr, list], k) => `<button type="button" role="tab" data-f="${k}"${list.length ? '' : ' disabled'}><b></b><span>${L(en, fr)}</span><i>${list.length ? `${list.length} ${L('robots', 'robots')}` : L('coming soon', 'bientôt')}</i></button>`).join('');
   secGal.querySelector('.wrap').prepend(m);

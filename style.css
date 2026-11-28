@@ -2069,7 +2069,7 @@ nav.courses.fold:not(.open) .course.current .cmeta { display: none; }
 .gal-metro button i { margin-top: -4px; font: 500 11px var(--mono); font-style: normal; opacity: 0.7; }
 .gal-metro button:disabled { cursor: default; opacity: 0.5; } .gal-metro button:disabled b { border-style: dashed; }
 .gal-metro button:focus-visible { outline: 2px solid #2563eb; outline-offset: 6px; border-radius: 10px; }
-.gal-cards .card .gcrumb { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.32rem 0.85rem; border-radius: 999px; background: color-mix(in srgb, var(--g) 13%, transparent); border: 1px solid color-mix(in srgb, var(--g) 35%, transparent); margin: 0 0 -0.4rem; font: 500 0.8rem var(--mono) !important; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g) !important; text-align: center; }
+.gal-cards .card .gcrumb { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.32rem 0.85rem; border-radius: 999px; background: color-mix(in srgb, var(--g) 13%, transparent); border: 1px solid color-mix(in srgb, var(--g) 35%, transparent); margin: 0 0 -0.4rem; font-family: var(--mono); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g) !important; text-align: center; }
 .gal-cards .card .gcrumb i { width: 8px; height: 8px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 25%, transparent); }
 :root[data-theme="dark"] .gal-cards .card .gcrumb { color: color-mix(in srgb, var(--g) 65%, #fff) !important; }
 
@@ -2116,3 +2116,24 @@ nav.courses.fold:not(.open) .course.current .cmeta { display: none; }
   .it-br { margin: 0.6rem 0 0.4rem 0.8rem; border-left: 3px solid var(--g); }
   .it-leaves { margin: 0 0 0.4rem 1.2rem; padding-left: 0.6rem; border-left: 2px dashed color-mix(in srgb, var(--g) 40%, transparent); }
 }
+
+/* carousel: smaller texts (metro line, group badge, name, button) */
+.gal-metro { width: min(440px, 80vw); }
+.gal-metro button { font-size: 12.5px; gap: 4px; }
+.gal-metro button b { width: 18px; height: 18px; }
+.gal-metro::before, .gal-metro::after { top: 8px; }
+.gal-metro button i { font-size: 9.5px; margin-top: -2px; }
+.gal-cards .card .gcrumb { font-size: 0.66rem; padding: 0.22rem 0.65rem; gap: 0.4rem; }
+.gal-cards .card .gcrumb i { width: 6px; height: 6px; }
+.gal-cards .card h2 { font-size: clamp(1.6rem, 3vw, 2.5rem); }
+.gal-cards .card .btn { font-size: 0.86rem; padding: 0.55rem 1.1rem; }
+.gal-cards .card { gap: 0.65rem; }
+@media (max-width: 600px) { .gal-metro button { font-size: 11.5px; } .gal-metro button i { font-size: 9px; } }
+
+/* the group badge of the carousel, as a breadcrumb: the family in colour, then the branch */
+.gal-cards .card .gcrumb { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0; margin: 0 0 -0.35rem; border: 0; background: none; border-radius: 0;
+  font-family: var(--sans, inherit); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted) !important; }
+.gal-cards .card .gcrumb b { color: var(--g); font-weight: 700; }
+.gal-cards .card .gcrumb i { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-style: normal; color: var(--g); opacity: 0.6; }
+:root[data-theme="dark"] .gal-cards .card .gcrumb { color: var(--muted) !important; }
+:root[data-theme="dark"] .gal-cards .card .gcrumb b, :root[data-theme="dark"] .gal-cards .card .gcrumb i { color: color-mix(in srgb, var(--g) 65%, #fff); }
