@@ -2236,6 +2236,9 @@ body.compare { --cmpw: 1120px; }
   .cmpx { min-width: 0; width: auto; } .cmpx-lab { position: static; flex-direction: column; align-items: flex-start; gap: 0.1rem; font-size: 0.7rem; background: none; padding-right: 0; } .cmpx-lab i { font-size: 0.56rem; }
   .cmpx-val { font-size: 0.72rem; hyphens: auto; overflow-wrap: break-word; } .cmpx-img .cmpx-x { width: 22px; height: 22px; min-height: 0; padding: 0; font-size: 0.75rem; line-height: 1; top: 4px; right: 4px; } .cmpx-rb { column-gap: 0.25rem; } .cmpx-img { height: 70px; } .cmpx-heads .cmpx-rb h2 { font-size: 0.82rem; } .cmpx-heads .cmpx-kpi b { font-size: 1rem; } .cmpx-kpi span { display: none; } .cmpx-grp { font-size: 0.64rem; }
 }
+/* the photos are shown whole (4:3, like the thumbnails), not cut into a strip */
+.cmpx-heads .cmpx-img { flex: 0 0 auto; width: 168px; max-width: 100%; height: auto; aspect-ratio: 670 / 500; }
+@media (max-width: 700px) { .cmpx-heads .cmpx-img { width: 100%; height: auto; } }
 .cmpx-empty { text-align: center; color: var(--muted); padding: 2rem 0; }
 .cmpx-back { max-width: var(--cmpw); margin: 1.6rem auto 2rem; }
 .anat-home.rcat > p.cmp-more, .cmp-more { margin: 1.2rem 0 0; display: flex; justify-content: center; max-width: none; width: 100%; }
