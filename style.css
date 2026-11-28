@@ -2212,5 +2212,5 @@ body.compare { --cmpw: 1120px; }
 :root[data-theme="dark"] .cmpx-row.d .cmpx-val { color: color-mix(in srgb, var(--g) 55%, #fff); }
 .cmpx-empty { text-align: center; color: var(--muted); padding: 2rem 0; }
 .cmpx-back { max-width: var(--cmpw); margin: 1.6rem auto 2rem; }
-.cmp-more { margin: 1rem 0 0; text-align: center; }
+.anat-home.rcat > p.cmp-more, .cmp-more { margin: 1.2rem 0 0; display: flex; justify-content: center; max-width: none; width: 100%; }
 @media (max-width: 700px) { .cmpx-kpi b { font-size: 1.9rem; } .cmpx-rb h2 { font-size: 1.15rem; } }
