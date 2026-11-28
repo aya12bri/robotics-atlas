@@ -2113,6 +2113,12 @@ nav.courses.fold:not(.open) .course.current .cmeta { display: none; }
 .it-leaf > span:last-child { font-size: 0.72rem; font-weight: 650; text-align: center; line-height: 1.15; }
 .it-leaf:hover .it-ph, .it-leaf:focus-visible .it-ph { transform: scale(1.08); }
 .it-leaf:hover > span:last-child { color: var(--g); }
+/* a more compact tree */
+.itree { padding: 1rem 1rem; } .it-grid { grid-template-columns: 120px 165px 185px minmax(0, 1fr); column-gap: 40px; row-gap: 8px; }
+.it-root { height: 46px; font-size: 0.9rem; } .it-fam { padding: 0.55rem 0.8rem; } .it-fam b { font-size: 0.9rem; }
+.it-br { min-height: 32px; padding: 0.25rem 0.75rem; } .it-br b { font-size: 0.78rem; } .it-br i { font-size: 0.62rem; }
+.it-leaves { min-height: 32px; gap: 0.35rem 0.5rem; } .it-leaf { width: 64px; gap: 0.2rem; } .it-ph { width: 46px; height: 46px; border-width: 2px; }
+.it-leaf > span:last-child { font-size: 0.66rem; } .it-soon { font-size: 0.7rem; padding: 0.15rem 0.55rem; }
 .it-soon { padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.76rem; color: var(--muted); background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1.5px dashed color-mix(in srgb, var(--g) 50%, transparent); }
 @media (max-width: 900px) {
   .it-lines { display: none; }
