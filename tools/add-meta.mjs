@@ -128,6 +128,13 @@ const DESC_FR = {
   'anatomy-auv.html': 'Anatomie 3D d\'un robot sous-marin autonome (AUV) : hélice, gouvernes, coque étanche, sonars et navigation sans GPS, avec un mode rayons X.',
   'anatomy-humanoid.html': 'Anatomie 3D d\'un robot humanoïde qui marche vraiment : marche, cinématique des jambes, équilibre, actionneurs et batterie, avec un mode rayons X.'
 };
+const GTM = `    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56S56W3V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+`;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 // every page has a French twin made by build-fr.mjs (learn.html -> learn-fr.html), except the 404 and offline pages
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html') && f !== '404.html' && !fs.readFileSync(path.join(root, f), 'utf8').includes('http-equiv="refresh"')).sort();   // not the old addresses that lead to another page
@@ -155,6 +162,9 @@ for (const f of pages) {
     '<link rel="manifest" href="/manifest.webmanifest" />', '<meta name="theme-color" content="#2f6bff" />', '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />'
   ].filter(Boolean);
   h = h.replace(/(<title>[^<]*<\/title>\n)/, `$1    <!-- seo -->\n${tags.map((t) => '    ' + t + '\n').join('')}    <!-- /seo -->\n`);
+  // Google Tag Manager, at the top of <head> (not on the offline page)
+  h = h.replace(/ *<!-- gtm -->[\s\S]*?<!-- \/gtm -->\n/, '');
+  if (f !== 'offline.html') h = h.replace(/(<head>\n)/, `$1    <!-- gtm -->\n${GTM}    <!-- /gtm -->\n`);
   fs.writeFileSync(file, h);
 }
 const urls = pages.filter((f) => f !== 'offline.html').map((f) => `  <url><loc>${url(f)}</loc>` +
