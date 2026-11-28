@@ -420,6 +420,7 @@ html.loaded #gl { opacity: 1; }
 body.home::after { display: none; }
 @media (max-width: 520px) { .brand span { display: none; } }
 @media (max-width: 900px) { .hero-title .row.small { text-align: center; padding-right: 0; padding-left: 0.8em; } }
+@media (max-width: 600px) { .hero-title { top: 34%; } }   /* phone: the big title stays above the text, behind the robot */
 
 /* ---- the robot gallery, full screen: a giant outlined name behind the robot, the text in the corners, small dots ---- */
 .scene-sec.gal { z-index: auto; padding: 8.8rem var(--pad) 1.4rem; }
@@ -2230,6 +2231,11 @@ body.compare { --cmpw: 1120px; }
 .cmpx-img > a { position: absolute; inset: 0; display: block; } .cmpx-img img { transition: transform 0.25s ease; } .cmpx-img a:hover img { transform: scale(1.06); } .cmpx-img a:focus-visible { outline: 3px solid var(--g); outline-offset: -3px; }
 .cmpx-kick { display: none; } .cmpx-top .lead { max-width: 52rem; }
 .cmpx-img { height: 82px; } .cmpx-rb { flex-flow: row wrap; justify-content: center; column-gap: 0.5rem; } .cmpx-img, .cmpx-grp { flex: 0 0 100%; }
+@media (max-width: 700px) {   /* phone: every robot fits the width, no sideways scrolling */
+  .cmpx-heads, .cmpx-row { grid-template-columns: 74px repeat(var(--n, 3), minmax(0, 1fr)) !important; gap: 0 8px; }
+  .cmpx { min-width: 0; width: auto; } .cmpx-lab { position: static; flex-direction: column; align-items: flex-start; gap: 0.1rem; font-size: 0.7rem; background: none; padding-right: 0; } .cmpx-lab i { font-size: 0.56rem; }
+  .cmpx-val { font-size: 0.72rem; hyphens: auto; overflow-wrap: break-word; } .cmpx-img .cmpx-x { width: 22px; height: 22px; min-height: 0; padding: 0; font-size: 0.75rem; line-height: 1; top: 4px; right: 4px; } .cmpx-rb { column-gap: 0.25rem; } .cmpx-img { height: 70px; } .cmpx-heads .cmpx-rb h2 { font-size: 0.82rem; } .cmpx-heads .cmpx-kpi b { font-size: 1rem; } .cmpx-kpi span { display: none; } .cmpx-grp { font-size: 0.64rem; }
+}
 .cmpx-empty { text-align: center; color: var(--muted); padding: 2rem 0; }
 .cmpx-back { max-width: var(--cmpw); margin: 1.6rem auto 2rem; }
 .anat-home.rcat > p.cmp-more, .cmp-more { margin: 1.2rem 0 0; display: flex; justify-content: center; max-width: none; width: 100%; }
