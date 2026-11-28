@@ -279,6 +279,7 @@ RA.add({
  "y5srqc7xky": "L'arbre des types de robots",
  "3xk4z4jp0n": "Trois grandes familles, puis leurs branches. Cliquez sur un robot pour l'ouvrir. En pointillés : les types qui n'ont pas encore de page.",
  "1pphz6jc3s9": "Comparer tous les robots",
- "1gcrjpbs6e1": "Chaque robot une seule fois, avec tous ses critères. Cliquez sur un titre de colonne pour trier."
+ "1gcrjpbs6e1": "Chaque robot une seule fois, avec tous ses critères. Cliquez sur un titre de colonne pour trier.",
+ "2uldb8oyfr": "Comparer des robots côte à côte →"
 });
 // END anatomy-home

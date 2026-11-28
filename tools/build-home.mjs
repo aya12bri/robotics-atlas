@@ -144,6 +144,7 @@ const html = `<!-- anatomy-home -->
           <h4 class="rcat-sub">${tx('Compare all the robots', 'Comparer tous les robots')}</h4>
           <p class="rcat-why">${tx('Each robot once, with all its criteria. Click a column title to sort.', 'Chaque robot une seule fois, avec tous ses critères. Cliquez sur un titre de colonne pour trier.')}</p>
           ${CMP}
+          <p class="cmp-more"><a class="btn" href="compare.html">${tx('Compare robots side by side →', 'Comparer des robots côte à côte →')}</a></p>
         </div>
           <script>(function () { var root = document.getElementById('robots');
             // the curved branches of the illustrated tree, drawn from the real positions of its boxes
