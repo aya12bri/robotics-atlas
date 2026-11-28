@@ -5,6 +5,7 @@
 set -e
 cd "$(dirname "$0")/.."
 node tools/build-practice.mjs | tail -1
+node tools/build-compare.mjs | tail -1
 node tools/build.mjs | grep -i "conflict\|error\|untranslated: [1-9]" || true
 node tools/add-practice.mjs | tail -1
 node tools/add-sources.mjs | tail -1
