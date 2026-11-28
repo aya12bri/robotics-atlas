@@ -4,8 +4,8 @@
 //    whose content changed are fetched again; nothing else is downloaded without the visitor asking;
 //  * every page the visitor opens is stored, so it works offline next time;
 //  * "download the whole site" (message from the page) stores every file;
-//  * pages: network first (fresh content), the stored copy when offline; other files: the stored copy (kept up to date
-//    by the content hashes), else the network; Google fonts: the stored copy, refreshed in the background.
+//  * pages and other files: network first (fresh content, so a new page never gets an old style.css), the stored copy
+//    when offline or when the network is too slow; Google fonts: the stored copy, refreshed in the background.
 const SITE = 'ra-site', RUNTIME = 'ra-runtime', META = '/__ra-meta';
 
 // one key per file, whatever URL form is used: /, /index, /learn, /learn.html → /index.html, /learn.html
@@ -153,16 +153,23 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // other files: the stored copy if it is up to date, else the network (and store it if it belongs to the site)
+  // other files: network first too, like the pages. The stored copy was "up to date" only for THIS service worker's list:
+  // right after the site is published, the old service worker still runs, the page comes fresh from the network, and an
+  // old style.css or script served from the store would break it (unstyled buttons until the next reload). The browser's
+  // own cache still answers quickly (the server sends 304 when nothing changed). The stored copy is used offline, or if
+  // the network is slow and the stored copy matches the list.
   e.respondWith((async () => {
     const cache = await caches.open(SITE), hit = await cache.match(k);
-    if (fresh(hit, k)) return hit;
-    try {
-      const r = await fetch(req);
-      if (r.ok && FILES[k]) e.waitUntil(stamp(r.clone(), k).then((c) => cache.put(k, c)));
+    const net = fetch(req).then((r) => {
+      // (after a slow answer the event may be over: the copy is still stored, just not awaited)
+      if (r.ok && FILES[k]) { const put = stamp(r.clone(), k).then((c) => cache.put(k, c)); try { e.waitUntil(put); } catch (x) { /* event over */ } }
       return r;
+    });
+    try {
+      return await (fresh(hit, k) ? Promise.race([net, timeout(3500)]) : net);
     } catch (err) {
-      return hit || Response.error();
+      if (hit) return hit;
+      try { return await net; } catch (err2) { return Response.error(); }
     }
   })());
 });
