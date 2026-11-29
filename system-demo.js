@@ -275,6 +275,16 @@ function stewartModel() {
   g.add(bx(0.22, 0.03, 0.16, C.cream, 0, 0.71 + 0.112 * 1.6 + 0.002));                                                         // the part it holds
   return { g, slots: { base: V(0, 0.04, 0.3), j1: V(0.4, 0.08, 0.05), j2: V(0.33, 0.36, 0.12), j3: V(0.25, 0.64, 0.08), wrist: V(0, 0.69, 0), tool: V(0, 0.86, 0), link: V(-0.3, 0.36, 0.15), cable: V(-0.42, 0.08, 0.1) } };
 }
+function cableModel() {                                      // a cable robot: frame, eight winches and pulleys, eight cables, a light platform with a gripper
+  const g = new THREE.Group(), AX = 0.75, AZ = 0.5, H = 1.1, Y0 = 0.55, C4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  const rod = (a, b, r, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), m), d = b.clone().sub(a); o.position.copy(a).addScaledVector(d, 0.5); o.scale.y = d.length(); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(o); };
+  C4.forEach(([sx, sz], i) => { const [tx, tz] = C4[(i + 1) % 4]; rod(V(sx * AX, 0, sz * AZ), V(sx * AX, H + 0.05, sz * AZ), 0.022, C.grey); rod(V(sx * AX, H + 0.05, sz * AZ), V(tx * AX, H + 0.05, tz * AZ), 0.02, C.grey);
+    for (const hi of [1, 0]) { const p = V(sx * AX, hi ? H : 0.07, sz * AZ), w = V(sx * (AX + (hi ? 0.08 : 0.13)), 0.06, sz * (AZ + (hi ? 0.13 : 0.08)));
+      g.add(bx(0.1, 0.08, 0.08, C.blue, w.x, 0.02, w.z)); g.add(cy(0.03, 0.02, C.dark, p.x, p.y - 0.01, p.z));
+      rod(w.clone().add(V(0, 0.05, 0)), p, 0.004, C.black); rod(p, V(sx * 0.08, Y0 + (hi ? 0.04 : -0.04), -sz * 0.06), 0.004, C.black); } });
+  g.add(bx(0.16, 0.08, 0.12, C.orange, 0, Y0 - 0.04)); withGripper(g, V(0, Y0 - 0.04, 0));
+  return { g, slots: { base: V(AX, 0.04, AZ + 0.05), j1: V(AX + 0.08, 0.1, AZ + 0.13), j2: V(-AX - 0.08, 0.1, AZ + 0.13), j3: V(AX + 0.13, 0.1, -AZ - 0.08), wrist: V(0, Y0, 0), tool: V(0, Y0 - 0.2, 0), link: V(0, H + 0.05, AZ), cable: V(AX + 0.1, 0.12, AZ + 0.2) } };
+}
 function makeRobot(key) {
   let g, slots;
   if (key === 'six' || key === 'cobot') {
@@ -294,6 +304,7 @@ function makeRobot(key) {
     const r = gantry({ W: 1.7, D: 1.3, Hg: 1.05, r: 0.05 }); r.reach(V(0.1, 0.3, 0)); g = new THREE.Group(); g.add(r.root); withGripper(g, V(0.1, 0.3, 0));
     slots = { base: V(-0.85, 0.5, 0.65), j1: V(-0.85, 1.11, 0.65), j2: V(0.1, 1.16, 0.6), j3: V(0.1, 1.16, 0), wrist: V(0.1, 0.32, 0), tool: V(0.1, 0.2, 0), link: V(0.1, 1.14, -0.35), cable: V(0.1, 1.3, 0.2) };
   } else if (key === 'stewart') { ({ g, slots } = stewartModel()); }
+  else if (key === 'cable') { ({ g, slots } = cableModel()); }
   else if (key === 'humanoid') { ({ g, slots } = humanoidModel()); }
   else if (key === 'quadrotor') { ({ g, slots } = droneModel()); }
   else if (key === 'quadruped') { ({ g, slots } = quadrupedModel()); }
@@ -464,8 +475,9 @@ function mount(host) {
   }
 
   // ------------------------------------------------ the assembled robot in its cell, behind the bench
+  // (the wide frame of the cable robot is drawn smaller, so it stays inside the cell)
   const RC = V(0.05, 0, -2.5), rob = makeRobot(host.dataset.robot || 'six'), robotG = new THREE.Group(); robotG.add(rob.g); scene.add(robotG);
-  { const bb = new THREE.Box3().setFromObject(rob.g), sz = bb.getSize(V(0, 0, 0)), c = bb.getCenter(V(0, 0, 0)); rob.g.position.set(-c.x, 0, -c.z); robotG.scale.setScalar(Math.min(1.7, 1.5 / Math.max(sz.x, sz.y, sz.z))); robotG.position.copy(RC); }
+  { const bb = new THREE.Box3().setFromObject(rob.g), sz = bb.getSize(V(0, 0, 0)), c = bb.getCenter(V(0, 0, 0)); rob.g.position.set(-c.x, 0, -c.z); robotG.scale.setScalar(Math.min(1.7, (host.dataset.robot === 'cable' ? 1.15 : 1.5) / Math.max(sz.x, sz.y, sz.z))); robotG.position.copy(RC); }
   const cellFloor = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.05, 2.3), bench.material); cellFloor.position.set(0.05, -0.025, RC.z); cellFloor.receiveShadow = true; scene.add(cellFloor);
   const cellGrid = new THREE.GridHelper(4.8, 24, '#c3cad3', '#a3acb7'); cellGrid.scale.z = 2.2 / 4.8; cellGrid.position.set(0.05, 0.001, RC.z); scene.add(cellGrid);
   const prop = (o, x, z) => { o.position.set(RC.x + x, 0, RC.z + z); o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); scene.add(o); return o; };
@@ -489,7 +501,7 @@ function mount(host) {
       [L('Camera on its stand', 'Caméra sur son support'), V(1.6, 1.42, -0.4)], [L('Light curtain (entrance of the cell)', 'Barrière immatérielle (entrée de la cellule)'), V(1.0, 1.0, 0.95)]]
     : [[L('Wi-Fi access point', 'Point d\'accès Wi-Fi'), V(-1.7, 1.55, -0.3)], [L('Supervision desk', 'Poste de supervision'), V(-1.6, 0.75, 0.6)]];
   // the operator, at real size next to the robot, with the teach pendant (a tablet for mobile robots)
-  const HUMAN = { six: 0.58, cobot: 0.6, scara: 0.72, delta: 0.75, gantry: 0.62, stewart: 0.7, humanoid: 0.95, quadrotor: 0.6, quadruped: 0.8, auv: 0.75, tracked: 1, mobile: 1, wheels: 1, drives: 1 }[host.dataset.robot || 'six'] || 0.7;
+  const HUMAN = { six: 0.58, cobot: 0.6, scara: 0.72, delta: 0.75, gantry: 0.62, stewart: 0.7, cable: 0.62, humanoid: 0.95, quadrotor: 0.6, quadruped: 0.8, auv: 0.75, tracked: 1, mobile: 1, wheels: 1, drives: 1 }[host.dataset.robot || 'six'] || 0.7;
   const oper = makePerson({ female: true, pendant: true, helmet: armSet }); oper.scale.setScalar(Math.min(1.25, HUMAN * robotG.scale.x)); oper.position.set(RC.x - (armSet ? 1.05 : 1.3), 0, RC.z + (armSet ? 0.3 : -0.45)); oper.rotation.y = Math.PI / 2; scene.add(oper);
   oper.updateMatrixWorld(true); const pendantW = oper.userData.pendant.getWorldPosition(V(0, 0, 0));
   const CELL = { cabinet: V(-1.6, 0.45, -0.08), panel: V(-1.6, 0.6, -0.08), desk: V(-1.6, 0.42, 0.6), conveyor: V(1.6, 0.33, 0.05), camstand: V(1.58, 1.28, -0.4), fence: V(1.0, 0.55, 0.95), pole: V(-1.7, 1.25, -0.24) };
@@ -519,6 +531,7 @@ function mount(host) {
   const robotAnchor = () => rcen.clone().add(V(0, rmax * 0.15, 0));
   HOW.push({ id: 'robot', step: 4, robot: true });
   const RK = host.dataset.robot, BYROBOT = {
+    cable: { servo: [L('Winch motor', 'Moteur de treuil'), L('Winds the cable on its drum', 'Enroule le câble sur son tambour')], enc: [L('Encoder (on the motor)', 'Codeur (sur le moteur)'), L('Gives the length of the cable', 'Donne la longueur du câble')] },
     quadruped: { mot3: [L('Leg motor', 'Moteur de patte'), L('Moves the hip and the knee', 'Fait bouger la hanche et le genou')], enc: [L('Encoder (in the joint)', 'Codeur (dans l\'articulation)'), L('Measures the angle of each joint', 'Mesure l\'angle de chaque articulation')] },
     tracked: { dc: [L('Track motor', 'Moteur de chenille'), L('Turns the drive sprocket of one track', 'Fait tourner le barbotin d\'une chenille')], enc: [L('Encoder (on the motor)', 'Codeur (sur le moteur)'), L('Counts the turns of the sprocket', 'Compte les tours du barbotin')] },
     auv: { prop: [L('Thruster (motor + propeller)', 'Propulseur (moteur + hélice)'), L('Pushes the vehicle through the water', 'Pousse le véhicule dans l\'eau')], esc: [L('Motor controller', 'Contrôleur moteur'), L('Sends the current to the thruster', 'Envoie le courant au propulseur')], enc: [L('Encoder (on the motor)', 'Codeur (sur le moteur)'), L('Counts the turns of the propeller', 'Compte les tours de l\'hélice')], us: [L('Sonar', 'Sonar'), L('Measures the distance with sound under water', 'Mesure la distance avec le son sous l\'eau')] }

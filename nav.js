@@ -19,6 +19,7 @@
     ['redundant.html',  { en: 'Redundant robot (7 axes)', fr: 'Robot redondant (7 axes)' },  '7 × R'],
     ['delta.html',      { en: 'Delta',        fr: 'Delta' },         'parallel / parallèle'],
     ['hexapod.html',    { en: 'Hexapod',      fr: 'Hexapode' },      '6-UPS'],
+    ['cable.html',      { en: 'Cable robot',  fr: 'Robot à câbles' }, '8 cables / 8 câbles'],
     ['mobile.html',     { en: 'Mobile robot', fr: 'Robot mobile' },  '2 wheels / 2 roues'],
     ['wheels.html',     { en: 'Wheels',       fr: 'Roues' },         '—']
   ];
@@ -34,7 +35,7 @@
   const MENU_ROBOTS = [
     [{ en: 'Manipulators (fixed)', fr: 'Robots manipulateurs (fixes)' }, [
       [{ en: 'Industrial, serial', fr: 'Industriels, série' }, ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html']],
-      [{ en: 'Industrial, parallel', fr: 'Industriels, parallèles' }, ['delta.html', 'hexapod.html']],
+      [{ en: 'Industrial, parallel', fr: 'Industriels, parallèles' }, ['delta.html', 'hexapod.html', 'cable.html']],
       [{ en: 'Collaborative (cobots)', fr: 'Collaboratifs (cobots)' }, ['cobot.html', 'redundant.html']]]],
     [{ en: 'Mobile robots', fr: 'Robots mobiles' }, [
       [{ en: 'On wheels', fr: 'À roues' }, ['mobile.html', 'wheels.html']],
@@ -46,7 +47,7 @@
   // the groups of links of the footer: the robots by family, the tools, my space
   const ROBOT_FAMILIES = [
     [{ en: 'Serial arms', fr: 'Bras série' }, ['arm.html', 'gantry.html', 'cylindrical.html', 'spherical.html', 'scara.html', 'articulated.html', 'cobot.html', 'redundant.html']],
-    [{ en: 'Parallel robots', fr: 'Robots parallèles' }, ['delta.html', 'hexapod.html']],
+    [{ en: 'Parallel robots', fr: 'Robots parallèles' }, ['delta.html', 'hexapod.html', 'cable.html']],
     [{ en: 'On wheels and tracks', fr: 'À roues et à chenilles' }, ['mobile.html', 'wheels.html', 'anatomy-tracked.html']],
     [{ en: 'Legged robots', fr: 'Robots à pattes' }, ['anatomy-humanoid.html', 'anatomy-quadruped.html']],
     [{ en: 'Aerial and underwater', fr: 'Aériens et sous-marins' }, ['anatomy-quadrotor.html', 'anatomy-auv.html']]

@@ -147,6 +147,46 @@ function arm3(o) {                                          // 3-axis arm (yaw, 
     }
   };
 }
+// cable-driven parallel robot: eight cables, wound by eight winches at the feet of the frame, hold a light platform.
+// Each cable goes from its winch over a pulley at a corner of the frame (four high, four low) to a corner of the platform.
+function cableBot(o) {
+  const { AX, AZ, H } = o, BX = 0.08, BY = 0.04, BZ = 0.055, root = new THREE.Group(), cables = [];
+  const C4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  for (const [sx, sz] of C4) {                                                            // the frame: posts, top and bottom beams
+    const post = cyl(0.02, H + 0.05, MAT.frame, 14); post.position.set(sx * AX, 0, sz * AZ); root.add(post);
+  }
+  C4.forEach(([sx, sz], i) => { const [tx, tz] = C4[(i + 1) % 4]; for (const y of [H + 0.05, 0.015]) { const b = cyl(y > 0.1 ? 0.018 : 0.015, 1, MAT.frame, 12, false); rodBetween(b, V(sx * AX, y, sz * AZ), V(tx * AX, y, tz * AZ)); root.add(b); } });
+  const plat = new THREE.Group(); root.add(plat);
+  plat.add(box(BX * 2, BY * 2, BZ * 2, MAT.orange, false)); const tool = cyl(0.03, 0.05, MAT.dark, 18); tool.position.y = -BY - 0.05; plat.add(tool);
+  const carry = new THREE.Group(); carry.position.y = BY; plat.add(carry);
+  const pulleys = [], att = [], drums = [];
+  C4.forEach(([sx, sz]) => { for (const hi of [1, 0]) {
+    const p = V(sx * AX, hi ? H : 0.07, sz * AZ); pulleys.push(p);
+    const pm = cyl(0.026, 0.014, MAT.dark, 20, false); pm.rotation.x = Math.PI / 2; pm.position.copy(p); root.add(pm);
+    att.push(V(sx * BX, hi ? BY : -BY, -sz * BZ));                                          // the cables cross: they also hold the yaw of the platform
+    // the winch: a motor along the frame side and a drum, at the foot of the post (high cables: along x, low cables: along z)
+    const w = new THREE.Group(); w.position.set(sx * (AX + (hi ? 0.03 : 0.07)), 0.05, sz * (AZ + (hi ? 0.07 : 0.03))); w.rotation.y = hi ? (sx > 0 ? 0 : Math.PI) : (sz > 0 ? -Math.PI / 2 : Math.PI / 2);   // the drum always on the outer side
+    const mot = cylX(0.028, 0.045, MAT.dark, 20); mot.position.x = -0.045; w.add(mot); const gb = cylX(0.022, 0.012, MAT.steel, 20); gb.position.x = 0; w.add(gb);
+    const drum = cylX(0.03, 0.05, MAT.grey, 24); drum.position.x = 0.012; w.add(drum);
+    for (const x of [0.012, 0.062]) { const f = cylX(0.04, 0.005, MAT.steel, 24); f.position.x = x - 0.0025; w.add(f); }
+    const foot = box(0.11, 0.012, 0.07, MAT.dark); foot.position.set(-0.01, -0.05, 0); w.add(foot);
+    root.add(w); w.updateMatrixWorld(true); drums.push(w);
+    const c = cyl(0.0035, 1, MAT.black, 8, false), c2 = cyl(0.0035, 1, MAT.black, 8, false); root.add(c, c2); cables.push([c, c2]);
+  } });
+  root.updateMatrixWorld(true);
+  const drumTop = drums.map((w) => w.localToWorld(V(0.037, 0.03, 0)));
+  const A = V(0, 0, 0);
+  function pose(p) {
+    plat.position.copy(p); plat.updateMatrix();
+    for (let i = 0; i < 8; i++) { const b = A.copy(att[i]).applyMatrix4(plat.matrix).clone(); rodBetween(cables[i][0], pulleys[i], b); rodBetween(cables[i][1], drumTop[i], pulleys[i]); }
+    return true;
+  }
+  pose(V(0, H * 0.5, 0));
+  return { root, plat, carry, pose, H, reach: (f) => pose(f) };
+}
+// where the first winch sits (its gearbox, the drum is on +x): used by the "inside the robot" demo
+cableBot.winch = (o) => V(o.AX + 0.03, 0.05, o.AZ + 0.07);
+
 function cylindrical(o) {                                    // R-P-P: a column that turns, a carriage that goes up and down, an arm that slides out
   const { Hc, La, rmin, rmax, lo, hi, r } = o, root = new THREE.Group(), hang = r * 1.6;
   root.add(cyl(r * 3.2, 0.06, MAT.dark));
@@ -1192,4 +1232,4 @@ function mount(host) {
 const lazyMount = (sel, fn) => { const els = document.querySelectorAll(sel); if (!('IntersectionObserver' in window)) { els.forEach(fn); return; } const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); fn(e.target); } }), { rootMargin: '300px 0px' }); els.forEach((el) => io.observe(el)); };
 lazyMount('.opsdemo', mount);
 
-export { makePerson, articulated, arm3, cylindrical, spherical, hexapod, scara, gantry, delta, makeAMR, MAT, M, box, cyl, cylZ, cylX, V, ease, textTexture };
+export { makePerson, articulated, arm3, cylindrical, spherical, hexapod, cableBot, scara, gantry, delta, makeAMR, MAT, M, box, cyl, cylZ, cylX, V, ease, textTexture };

@@ -25,6 +25,8 @@ const CFG = {
     playFn: (now) => [0.45, 0.4 * Math.sin(now / 1100), 0.9 * Math.cos(now / 1700)], cam: [1.25, 0.95, 1.4], target: [0, 0.15, 0], special: [[0, 0], [1, 0.5], [2, 0]] },
   stewart: { n: 6, nq: 6, cmd: true, col: ALLCOL, lim: [[-25, 25], [-25, 25], [-20, 20], [-20, 20], [-20, 20], [-25, 25]], home: [0, 0, 0, 0, 0, 0], unit: [' cm', ' cm', ' cm', '°', '°', '°'], dec: 0, grid: 4,
     playFn: (now) => [10 * Math.sin(now / 1300), 10 * Math.sin(now / 1700 + 1), 8 * Math.sin(now / 1100), 12 * Math.sin(now / 900), 12 * Math.sin(now / 1500 + 2), 15 * Math.sin(now / 2100)], cam: [2.0, 1.4, 2.3], target: [0, 0.55, 0], special: [[0, 0], [1, 0], [2, 0], [3, 15], [4, 10], [5, 0]] },
+  cable: { n: 6, nq: 4, cmd: true, col: ALLCOL, lim: [[-55, 55], [-35, 35], [-40, 40], [-20, 20]], home: [0, 0, 0, 0], unit: [' cm', ' cm', ' cm', '°'], dec: 0, grid: 4,
+    playFn: (now) => [40 * Math.sin(now / 1900), 25 * Math.sin(now / 1300 + 1), 25 * Math.sin(now / 1100), 15 * Math.sin(now / 2300)], cam: [2.3, 1.6, 2.6], target: [0, 0.6, 0], special: [[0, 45], [1, 28], [2, 30], [3, 15]] },
   quadrotor: { n: 6, nq: 4, cmd: true, col: ALLCOL, lim: [[-100, 100], [-25, 25], [-25, 25], [-120, 120]], home: [0, 0, 0, 0], unit: [' %', '°', '°', '°/s'], dec: 0, grid: 40,
     playFn: (now) => [25 * Math.sin(now / 2600), 14 * Math.sin(now / 1500), 14 * Math.cos(now / 1500), 25 * Math.sin(now / 3000)], cam: [0.65, 0.5, 0.75], target: [0, 0.6, 0], special: [[0, 0]] },
   humanoid: { n: 6, nq: 5, cmd: true, col: ALLCOL, lim: [[0, 100], [-60, 60], [-30, 170], [-80, 80], [0, 100]], home: [0, 0, 0, 0, 50], unit: [' %', '°', '°', '°', ' %'], dec: 0, grid: 40,
@@ -645,6 +647,58 @@ function buildStewart() {
 }
 
 
+// ------------------------------------------------------------------ cable robot: 8 cables, 8 winches, a light platform in a large frame
+function buildCable() {
+  const AX = 0.85, AZ = 0.55, H = 1.25, Y0 = 0.6, BX = 0.09, BY = 0.045, BZ = 0.065, DR = 0.032;
+  const C4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  const root = group(scene), plat = group(root, [0, Y0, 0]);
+  // the frame: four posts, beams at the top and at the bottom
+  const Y = new THREE.Vector3(0, 1, 0), V3 = (a) => new THREE.Vector3(...a);
+  const place = (m, a, b) => { const d = b.clone().sub(a), len = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, Math.max(len, 1e-4), 1); m.quaternion.setFromUnitVectors(Y, d.normalize()); };
+  const beam = (a, b, r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), BASE); root.add(m); place(m, V3(a), V3(b)); };
+  C4.forEach(([sx, sz], i) => { const [tx, tz] = C4[(i + 1) % 4]; beam([sx * AX, 0, sz * AZ], [sx * AX, H + 0.06, sz * AZ], 0.025);
+    beam([sx * AX, H + 0.06, sz * AZ], [tx * AX, H + 0.06, tz * AZ], 0.022); beam([sx * AX, 0.02, sz * AZ], [tx * AX, 0.02, tz * AZ], 0.018); });
+  // eight winches (housing, X-ray: motor and gearbox inside), eight pulleys, eight cables
+  const pul = [], att = [], drumTop = [], cab = [];
+  C4.forEach(([sx, sz]) => { for (const hi of [1, 0]) {
+    const p = new THREE.Vector3(sx * AX, hi ? H : 0.08, sz * AZ); pul.push(p);
+    const pm = cyl(0.034, 0.02, DARK, root, p.toArray(), 'z'); pm.userData.k = 1;
+    att.push(new THREE.Vector3(sx * BX, hi ? BY : -BY, -sz * BZ));
+    const w = group(root, [sx * (AX + (hi ? 0.06 : 0.12)), 0.075, sz * (AZ + (hi ? 0.12 : 0.06))]); w.rotation.y = hi ? (sx > 0 ? 0 : Math.PI) : (sz > 0 ? -Math.PI / 2 : Math.PI / 2);
+    boxm(0.13, 0.11, 0.1, BLUE, w, [-0.07, 0, 0]); drive(w, [-0.08, 0, 0], 'x', 0.035, 0.5);
+    cyl(DR, 0.06, SILVER, w, [0.03, 0, 0], 'x'); cyl(DR + 0.012, 0.006, DARK, w, [0.0, 0, 0], 'x'); cyl(DR + 0.012, 0.006, DARK, w, [0.06, 0, 0], 'x');
+    boxm(0.2, 0.012, 0.12, DARK, w, [-0.04, -0.07, 0]);
+    w.updateMatrixWorld(true); drumTop.push(w.localToWorld(new THREE.Vector3(0.03, DR, 0)));
+    const mk = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 8), BLACK); root.add(m); return m; };
+    cab.push([mk(), mk()]);
+  } });
+  // the platform and its payload (a camera under it), the controller cabinet (X-ray: its board)
+  boxm(BX * 2, BY * 2, BZ * 2, ORANGE, plat, [0, 0, 0]);
+  const cam = group(plat, [0, -BY - 0.05, 0]); boxm(0.07, 0.05, 0.08, DARK, cam, [0, 0, 0]); cyl(0.022, 0.03, BLACK, cam, [0.05, 0, 0], 'x');
+  cyl(0.012, 0.03, SILVER, plat, [0, -BY - 0.015, 0]);
+  const cabinet = group(root, [-AX - 0.42, 0, 0.1]); boxm(0.32, 0.7, 0.24, LIGHT, cabinet, [0, 0.35, 0]); controller(cabinet, [0, 0.4, 0], Math.PI / 2);
+  // the rings of the six cards
+  ring(0, root, [AX, 0.03, AZ], 'y', 0.09, { noAxis: true });
+  ring(1, root, [AX + 0.06, 0.075, AZ + 0.12], 'x', 0.08, { noAxis: true });
+  ring(2, root, pul[0].toArray(), 'z', 0.06, { noAxis: true });
+  ring(3, root, [AX / 2, (H + Y0) / 2, AZ / 2], 'y', 0.05, { noAxis: true });
+  ring(4, plat, [0, 0, 0], 'y', 0.15, { noAxis: true });
+  ring(5, plat, [0, -BY - 0.05, 0], 'y', 0.07, { noAxis: true });
+  const info = { text: '' }, L0 = [];
+  function pose() {
+    const T = new THREE.Vector3(q[0] / 100, Y0 + q[2] / 100, -q[1] / 100); plat.position.copy(T); plat.rotation.set(0, q[3] * D2R, 0); plat.updateMatrixWorld(true);
+    const lens = [];
+    for (let i = 0; i < 8; i++) { const b = plat.localToWorld(att[i].clone()); place(cab[i][0], pul[i], b); place(cab[i][1], drumTop[i], pul[i]); lens.push(pul[i].distanceTo(b)); }
+    if (!L0.length) lens.forEach((l) => L0.push(l));
+    const mid = pul[0].clone().add(plat.localToWorld(att[0].clone())).multiplyScalar(0.5); rings[3].position.copy(mid); anchors[3].position.copy(mid);
+    const t = (a) => a.map((l) => Math.round(l * 1000)).join('  ');
+    info.text = L('cable lengths (mm): ', 'longueurs des câbles (mm) : ') + t(lens.slice(0, 4)) + '\n' + '                   ' + t(lens.slice(4)) + '\n' +
+      L('winch 1: ', 'treuil 1 : ') + ((lens[0] - L0[0]) / (2 * Math.PI * DR)).toFixed(2) + L(' turns from home', ' tours depuis le départ');
+  }
+  pose.readout = () => info.text;
+  return pose;
+}
+
 // ------------------------------------------------------------------ model 10: quadrotor (flies: rigid-body dynamics + attitude controller + mixer)
 function buildQuadrotor() {
   const M = 1.2, G = 9.81, ARM = 0.17, KM = 0.02, TMAX = 6, IX = 0.012, IY = 0.022, IZ = 0.012, LEG = 0.1;
@@ -1018,7 +1072,7 @@ function buildTracked() {
   return pose;
 }
 
-const pose = { six: buildSix, scara: buildScara, cobot: buildCobot, delta: buildDelta, mobile: buildMobile, gantry: buildGantry, wheels: buildWheels, drives: buildDrives, stewart: buildStewart, quadrotor: buildQuadrotor, humanoid: buildHumanoid, quadruped: buildQuadruped, auv: buildAUV, tracked: buildTracked }[KIND]();
+const pose = { six: buildSix, scara: buildScara, cobot: buildCobot, delta: buildDelta, mobile: buildMobile, gantry: buildGantry, wheels: buildWheels, drives: buildDrives, stewart: buildStewart, cable: buildCable, quadrotor: buildQuadrotor, humanoid: buildHumanoid, quadruped: buildQuadruped, auv: buildAUV, tracked: buildTracked }[KIND]();
 
 scene.traverse((o) => { if (o.isMesh && !o.userData.floor && !o.material.isMeshBasicMaterial) { o.castShadow = true; o.receiveShadow = true; } });
 // ------------------------------------------------------------------ reference frame
