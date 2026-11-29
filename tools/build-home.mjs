@@ -22,7 +22,7 @@ const FAMILIES = [
   ['par', ['Parallel', 'Parallèles'], ['Several chains hold one platform.', 'Plusieurs chaînes tiennent une plateforme.'], [
     [['Delta', 'Delta'], ['Parallel', 'Parallèle'], ['Picks hundreds of chocolates per minute.', 'Prend des centaines de chocolats par minute.'], 'delta.html', 'delta.html#anatomy', 'anatomy-delta'],
     [['Hexapod', 'Hexapode'], '6-UPS', ['Six legs move a platform in 6 directions: flight simulators.', 'Six jambes bougent une plateforme dans 6 directions : simulateurs de vol.'], 'hexapod.html', 'hexapod.html#anatomy', 'anatomy-stewart'],
-    [['Cable robot', 'Robot à câbles'], ['8 cables', '8 câbles'], ['Cables and winches move a platform in a huge space: stadium cameras.', 'Des câbles et des treuils bougent une plateforme dans un très grand espace : caméras de stade.'], 'cable.html', null, 'robot-cable']]],
+    [['Cable robot', 'Robot à câbles'], ['8 cables', '8 câbles'], ['Cables and winches move a platform in a huge space: stadium cameras.', 'Des câbles et des treuils bougent une plateforme dans un très grand espace : caméras de stade.'], 'cable.html', 'cable.html#anatomy', 'robot-cable']]],
   ['mob', ['On wheels and tracks', 'À roues et à chenilles'], ['Robots that roll on wheels or on tracks.', 'Des robots qui roulent sur des roues ou des chenilles.'], [
     [['Mobile robot', 'Robot mobile'], ['2 wheels', '2 roues'], ['Two motor wheels: it goes forward and turns.', 'Deux roues motrices : il avance et tourne.'], 'mobile.html', 'mobile.html#anatomy', 'anatomy-mobile'],
     [['Wheels', 'Roues'], ['7 types', '7 types'], ['From the simple wheel to the omni and Mecanum wheel.', 'De la roue simple à la roue omni et Mecanum.'], 'wheels.html', 'anatomy-wheels.html', 'anatomy-wheels'],

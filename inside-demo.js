@@ -6,7 +6,7 @@
 // Usage:  <div class="insdemo" data-robot="articulated"></div>  +  <script type="module" src="inside-demo.js"></script>
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { articulated, arm3, cylindrical, spherical, hexapod, scara, gantry, delta, makeAMR, M, box, cyl, V, ease } from './ops-demo.js';
+import { articulated, arm3, cylindrical, spherical, hexapod, cableBot, scara, gantry, delta, makeAMR, M, box, cyl, V, ease } from './ops-demo.js';
 
 const FR = (window.RA && RA.lang) === 'fr';
 const L = (en, fr) => (FR ? fr : en);
@@ -111,6 +111,7 @@ const PART = {
   mestop: [L('Emergency stop', 'Arrêt d\'urgence'), L('A red button on each side: pressed, it cuts the motor power at once.', 'Un bouton rouge de chaque côté : appuyé, il coupe tout de suite la puissance des moteurs.')],
   mfuse: [L('Fuses and contactor', 'Fusibles et contacteur'), L('Protect the cables from short circuits and switch the motor power on and off.', 'Protègent les câbles des courts-circuits et mettent la puissance des moteurs sous et hors tension.')],
   mcov: [L('Body cover', 'Capot'), L('The top cover; it carries the load and keeps water and dust out.', 'Le capot supérieur ; il porte la charge et protège de l\'eau et de la poussière.')],
+  drum: [L('Drum and cable', 'Tambour et câble'), L('A grooved aluminium drum bolted to the gearbox output: the cable winds in its helical groove, one layer only, so each turn always gives the same length (2π × 30 mm ≈ 19 cm). Flanges keep the cable on the drum.', 'Un tambour en aluminium rainuré, vissé sur la sortie du réducteur : le câble s\'enroule dans sa rainure en hélice, sur une seule couche, pour que chaque tour donne toujours la même longueur (2π × 30 mm ≈ 19 cm). Des flasques gardent le câble sur le tambour.')],
   whl: [L('Wheel and tyre', 'Roue et bandage'), L('A polyurethane tyre on an aluminium hub, bolted to the gearbox output. The encoder counts its turns: that is the odometry.', 'Un bandage en polyuréthane sur un moyeu en aluminium, vissé sur la sortie du réducteur. Le codeur compte ses tours : c\'est l\'odométrie.')]
 };
 
@@ -273,6 +274,14 @@ function planetary(o) {
     for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, b = cylA(0.1, 0.75, P.dark, 10); b.position.set(Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0); w.add(b); }
     add('whl', w, V(0, 0, 5.4)); T.wheel = w;
   }
+  if (o.drum) {                                              // cable robot: a grooved drum on the carrier, the cable wound on it and leaving upwards
+    const dg = new THREE.Group(); dg.position.z = 2.3; const w = new THREE.Group(); dg.add(w); const core = cylA(1.3, 2.6, P.alu, 48); w.add(core);   // dg: the drum and its cable move apart together
+    for (let i = 0; i < 9; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.08, 8, 48), P.black); t.position.z = -1.05 + i * 0.26; w.add(t); }
+    for (const z of [-1.4, 1.4]) { const f = cylA(1.75, 0.18, P.steel, 48); f.position.z = z; w.add(f); }
+    const mk = boxC(0.18, 0.3, 0.3, P.orange); mk.position.set(0, 1.2, 1.55); w.add(mk);
+    const rope = cylA(0.08, 1, P.black, 8); rope.geometry.rotateX(Math.PI / 2); rope.geometry.translate(0, 0.5, 0); rope.scale.y = 7; rope.position.set(0, 1.36, 1.0); dg.add(rope); T.rope = rope;
+    add('drum', dg, V(0, 0, 5.2)); T.drum = w;
+  }
   const covM = P.orange.clone(); covM.transparent = true; covM.side = THREE.DoubleSide;
   const cover = cylA(1.42, 3.9, covM, 56, true); cover.position.z = -0.75; g.add(cover); cover.userData.part = 'cov';
   const lids = [-1, 1].map((s) => { const l = new THREE.Mesh(new THREE.RingGeometry(0.2, 1.42, 56), covM); l.position.z = -0.75 + s * 1.95; l.userData.part = 'cov'; g.add(l); return l; });
@@ -282,10 +291,11 @@ function planetary(o) {
     planets.forEach((p, i) => { const a = c + (i / 3) * Math.PI * 2; p.position.set(Math.cos(a) * 0.77, Math.sin(a) * 0.77, 0); p.rotation.z = c - (12 / 18) * (th - c); });
     if (T.arm) { const sw = (o.armAngle || 0) + 0.35 * Math.sin(c * 0.5); T.arm.rotation.z = sw; T.balls.position.set(Math.sin(sw) * 6.0, -Math.cos(sw) * 6.0, T.balls.position.z); }
     if (T.wheel) T.wheel.rotation.z = c;
+    if (T.drum) { T.drum.rotation.z = c; T.rope.position.z = 1.0 - 0.1 * Math.sin(c / 4); }   // the cable slides along the groove as it winds
   };
   const read = (th) => [[L('Motor', 'Moteur'), (o.wheel ? '3 000 ' : '3 000 ') + L('rpm', 'tr/min')], [L('Gear ratio', 'Rapport'), '1 + 48/12 = 5 : 1'], [L('Output', 'Sortie'), '600 ' + L('rpm', 'tr/min')],
-    o.wheel ? [L('Wheel speed', 'Vitesse de la roue'), '600 tr/min × π × 0.15 m ≈ 4.7 m/s max'] : [L('Arm angle', 'Angle du bras'), ((0.35 * Math.sin(th / 10) - 0.076) * 57.3).toFixed(1) + '°']];
-  return { g, parts, cover, lids, ids, run, read, len: o.arm ? 8 : 6, kind: 'pla' };
+    o.wheel ? [L('Wheel speed', 'Vitesse de la roue'), '600 tr/min × π × 0.15 m ≈ 4.7 m/s max'] : o.drum ? [L('Cable speed', 'Vitesse du câble'), '600 tr/min × 2π × 0.03 m ≈ 1.9 m/s max'] : [L('Arm angle', 'Angle du bras'), ((0.35 * Math.sin(th / 10) - 0.076) * 57.3).toFixed(1) + '°']];
+  return { g, parts, cover, lids, ids, run, read, len: o.arm ? 8 : o.drum ? 7 : 6, kind: o.drum ? 'drum' : 'pla' };
 }
 
 function gripperMech() {                                     // electric parallel gripper, approach axis +z (fingers point +z)
@@ -460,6 +470,12 @@ const ROB = (() => {
         tg([L('one of the six legs', 'l\'une des six jambes'), L('Leg 1', 'Jambe 1')], a.clone().lerp(b, 0.5), b.clone().sub(a).normalize(), 0.017, () => linearAxis(), L('Each leg is an electric cylinder: a motor turns a ball screw that pushes a rod in and out. The six lengths together set the position and the tilt of the platform.', 'Chaque jambe est un vérin électrique : un moteur fait tourner une vis à billes qui pousse une tige. Les six longueurs ensemble donnent la position et l\'inclinaison de la plateforme.'), V(0, 1, 0)),
         CAB(V(-0.6, 0, 0.4), 0.07)] };
     })(),
+    cable: (() => {
+      const o = { AX: 0.75, AZ: 0.5, H: 0.95 };
+      return { build: () => cableBot(o), pose: V(0.05, 0.48, 0), targets: [
+        tg([L('one of the eight winches', 'l\'un des huit treuils'), L('Winch 1', 'Treuil 1')], cableBot.winch(o), 'x', 0.02, () => planetary({ drum: true }), L('Each cable has its own winch at the foot of the frame: a servo motor, a planetary gearbox and a drum. The eight winches turn together so that every cable has the right length and stays tight; all the heavy parts stay on the frame, which is why the platform is so light and fast.', 'Chaque câble a son propre treuil au pied du cadre : un servomoteur, un réducteur planétaire et un tambour. Les huit treuils tournent ensemble pour que chaque câble ait la bonne longueur et reste tendu ; toutes les pièces lourdes restent sur le cadre, c\'est pourquoi la plateforme est si légère et rapide.')),
+        CAB(V(-1.15, 0, 0.75), 0.08)] };
+    })(),
     mobile: { amr: true, targets: [
       tg([L('a drive wheel', 'une roue motrice'), L('Drive wheel', 'Roue motrice')], V(0, 0.9 * 0.075, 0.9 * 0.35 - 0.02), 'z', 0.026, () => planetary({ wheel: true }), L('Each drive wheel is a motor, a gearbox and an encoder in one block; two of them, driven at different speeds, steer the robot.', 'Chaque roue motrice réunit moteur, réducteur et codeur en un bloc ; deux roues entraînées à des vitesses différentes font tourner le robot.')),
       tg([L('the body: battery and electronics', 'le châssis : batterie et électronique'), L('Battery and electronics', 'Batterie et électronique')], V(0, 0.055, 0), 'up', 0.1, () => mobileBox(), L('Under the cover: the energy, the brain and the safety of the robot.', 'Sous le capot : l\'énergie, le cerveau et la sécurité du robot.'))] }
@@ -485,6 +501,7 @@ function mount(host) {
     bat: L('The battery and its BMS give the energy; the computer builds the map and plans the path; the drivers turn the speed orders into motor currents; the LiDAR spins to see all around and stops the robot if someone is too close.', 'La batterie et son BMS fournissent l\'énergie ; l\'ordinateur construit la carte et planifie le trajet ; les drivers transforment les consignes de vitesse en courant moteur ; le LiDAR tourne pour voir tout autour et arrête le robot si quelqu\'un est trop près.'),
     belt: L('The motor turns the drive pulley; its teeth pull the belt, which is clamped to the carriage: one pulley turn = about 200 mm, much more than a screw, so the axis is fast. The twin axis on the other side moves in step, driven by its own motor.', 'Le moteur fait tourner la poulie motrice ; ses dents tirent la courroie, serrée sur le chariot : un tour de poulie = environ 200 mm, bien plus qu\'une vis, donc l\'axe est rapide. L\'axe jumeau de l\'autre côté avance en même temps, avec son propre moteur.'),
     linb: L('Same parts as a horizontal axis, plus a brake: the motor turns the ball screw and the nut carries the Z slide. When the power goes off, springs in the brake grip the motor shaft at once, so the tool cannot drop.', 'Les mêmes pièces qu\'un axe horizontal, plus un frein : le moteur tourne la vis à billes et l\'écrou porte la glissière Z. Si le courant est coupé, les ressorts du frein serrent aussitôt l\'arbre moteur, et l\'outil ne peut pas tomber.'),
+    drum: L('The motor turns the sun gear; the planets roll in the fixed ring and turn the carrier 5 times slower and 5 times stronger, and the drum turns with it. Each drum turn winds or unwinds about 19 cm of cable. The encoder at the back counts the motor turns, so the controller always knows the length of the cable.', 'Le moteur fait tourner le pignon solaire ; les satellites roulent dans la couronne fixe et font tourner le porte-satellites 5 fois plus lentement et 5 fois plus fort, et le tambour tourne avec lui. Chaque tour de tambour enroule ou déroule environ 19 cm de câble. Le codeur à l\'arrière compte les tours du moteur : la commande connaît toujours la longueur du câble.'),
     pla: L('The motor turns the small sun gear; the three planets roll inside the fixed ring and carry the planet carrier round: it turns 5 times slower and 5 times stronger. The encoder at the back counts the motor turns.', 'Le moteur fait tourner le petit pignon solaire ; les trois satellites roulent dans la couronne fixe et entraînent le porte-satellites : il tourne 5 fois moins vite et 5 fois plus fort. Le codeur à l\'arrière compte les tours du moteur.')
   };
   host.innerHTML = `<div class="insd-targets" role="group" aria-label="${L('Part to open', 'Partie à ouvrir')}">${R.targets.map((t2, i) => `<button type="button" data-t="${i}">${t2.name[1]}</button>`).join('')}</div><div class="insd-stage"><div class="insd-tags"></div><div class="insd-read" hidden></div><div class="insd-pop" hidden><button type="button" class="insd-x" aria-label="${L('Close', 'Fermer')}">×</button><span></span><b></b><p></p></div><p class="insd-hint">${L('Drag to turn · scroll to zoom', 'Glisser pour tourner · molette pour zoomer')}</p></div>

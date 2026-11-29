@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cable robot (cable-driven parallel robot)</title>
     <!-- seo -->
-    <meta name="description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, uses (Skycam, FAST)." />
+    <meta name="description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, 3D anatomy and the inside of a winch, uses (Skycam, FAST)." />
     <link rel="canonical" href="https://roboticsatlas.ayabriksine.com/cable" />
     <link rel="alternate" hreflang="en" href="https://roboticsatlas.ayabriksine.com/cable" />
     <link rel="alternate" hreflang="fr" href="https://roboticsatlas.ayabriksine.com/cable-fr" />
@@ -23,7 +23,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Robotics Atlas" />
     <meta property="og:title" content="Cable robot (cable-driven parallel robot)" />
-    <meta property="og:description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, uses (Skycam, FAST)." />
+    <meta property="og:description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, 3D anatomy and the inside of a winch, uses (Skycam, FAST)." />
     <meta property="og:url" content="https://roboticsatlas.ayabriksine.com/cable" />
     <meta property="og:image" content="https://roboticsatlas.ayabriksine.com/og-image.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -32,6 +32,7 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <!-- /seo -->
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="anatomy.css" />
     <style>
       #view { width: 100%; height: 480px; border-radius: 6px; }
       .cables { width: 100%; max-width: 720px; }
@@ -119,6 +120,51 @@ winch angle  θᵢ = (lᵢ − lᵢ,₀) / r     (r = radius of the drum)</pre>
 
     <h2>Velocities and stiffness</h2>
     <p>The cable speeds come from the same matrix: l̇ = − Wᵀ · [v ; ω]. Each cable speed is the platform velocity projected on the cable, as for the legs of the hexapod. A cable is a spring: the more it is pulled, and the shorter it is, the stiffer the platform. Raising the two free numbers (more internal tension) makes the robot stiffer, but the motors must work harder and the cables wear faster.</p>
+
+    <!-- BEGIN anatomy -->
+    <div class="anatbox part-anat">
+    <h2>Anatomy in 3D: every joint and every part</h2>
+    <p class="lead">Turn the robot with the mouse or your finger. Click an axis (a coloured circle or a card) to light up its ring and its axis and to read its description, press X-ray to look inside at the motors, gearboxes, controller and cables, and move each joint with its slider.</p>
+    <div class="andef"><b>Definition</b><p>A <strong>cable robot</strong> (cable-driven parallel robot) moves a platform with cables instead of rigid legs. Each cable is wound by a winch fixed on a frame and passes over a pulley before reaching the platform. Changing the cable lengths together moves the platform; because a cable can only pull, the robot needs more cables than degrees of freedom (8 cables for 6 here). It is light, fast and can be huge: stadium cameras, radio telescopes, large 3D printers.</p></div>
+    <div class="toolbar">
+      <button id="anXray" type="button" aria-pressed="false">X-ray (inside)</button>
+      <button id="anPlay" type="button" aria-pressed="false">Animate the selected axis</button>
+      <button id="anSpin" type="button" aria-pressed="false">Auto-rotate</button>
+      <button id="anWrist" type="button">Send the platform to a corner</button>
+      <button id="anReset" type="button">Reset</button>
+    </div>
+    <div class="anat">
+      <div id="anatView" data-robot="cable"></div>
+      <div class="ancard info" id="anCmd" style="--c:#2f6bff"><b class="ancmdt">Pose of the platform</b><p>Four numbers place the platform; the eight winches wind or unwind their cables.</p><label class="ansl ansl3"><span>x (right)</span><input type="range" aria-label="q0"><output></output></label><label class="ansl ansl3"><span>y (forward)</span><input type="range" aria-label="q1"><output></output></label><label class="ansl ansl3"><span>z (up)</span><input type="range" aria-label="q2"><output></output></label><label class="ansl ansl3"><span>yaw</span><input type="range" aria-label="q3"><output></output></label></div>
+        <div class="ancards">
+        <div class="ancard" style="--c:#2f6bff"><button type="button" class="anhead"><span class="ann">1</span><b>Frame</b></button><p>A rigid structure of posts and beams (here 1.7 × 1.1 × 1.3 m; a stadium or a building on large robots). It carries the pulleys and the winches, and takes all the cable forces.</p></div>
+        <div class="ancard" style="--c:#2e9e5b"><button type="button" class="anhead"><span class="ann">2</span><b>Eight winches</b></button><p>At the foot of the frame, one per cable: a servo motor, a gearbox and a grooved drum (seen in X-ray). Each turn of the drum winds or unwinds a known length of cable, and the encoder of the motor measures it.</p></div>
+        <div class="ancard" style="--c:#ff9f43"><button type="button" class="anhead"><span class="ann">3</span><b>Pulleys</b></button><p>Four high and four low, at the corners of the frame. They guide each cable from its winch towards the platform; their position is the exit point aᵢ of the model. Swivel pulleys follow the cable when it changes direction.</p></div>
+        <div class="ancard" style="--c:#8a5cf6"><button type="button" class="anhead"><span class="ann">4</span><b>Cables</b></button><p>Steel or Dyneema (a very strong, light fibre) cables, a few millimetres thick. They can only pull: the controller keeps every cable tight, between a minimum and a maximum tension. The high and low cables cross to hold the rotations.</p></div>
+        <div class="ancard" style="--c:#ff5a5f"><button type="button" class="anhead"><span class="ann">5</span><b>Moving platform</b></button><p>A light box where the eight cables are attached. Its pose has 6 numbers (x, y, z and three angles); here you move x, y, z and the yaw. Light means fast: the motors do not have to carry heavy arms.</p></div>
+        <div class="ancard" style="--c:#1fb5c9"><button type="button" class="anhead"><span class="ann">6</span><b>Payload</b></button><p>A camera, a gripper, a 3D printing nozzle, a sensor or a person's seat. It hangs under the platform; its weight changes the cable tensions and the reachable workspace.</p></div>
+      </div>
+    </div>
+    <h2>All the components, from A to Z</h2>
+    <p>First the whole robot with a number on each component where it sits; then take the components out onto a workbench, wired up: sensors, controller, drives, power, motors, gearboxes, encoders, safety, network and software. Click a number to see what it is, real examples and how it works, then press "How it works" to follow the signals around the loop.</p>
+    <div class="sysdemo" data-robot="cable" data-set="arm"></div>
+    <script type="module">
+      // the 3D anatomy starts when its viewer comes near the screen (on a robot page it sits in a tab that is closed at first)
+      const v = document.getElementById('anatView'), go = () => import('./anatomy.js');
+      if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: '300px 0px' }); io.observe(v); } else go();
+    </script>
+    <script type="module" src="system-demo.js"></script>
+    </div>
+    <!-- END anatomy -->
+
+    <!-- BEGIN inside -->
+    <div class="part-inside">
+    <h2>Inside the robot: the real components</h2>
+    <p>Dive into one joint, step by step: the camera goes in, the cover comes off, every part comes out with its real name and role, then the joint runs so you can see how it works.</p>
+    <div class="insdemo" data-robot="cable"></div>
+    <script type="module" src="inside-demo.js"></script>
+    </div>
+    <!-- END inside -->
 
     <div class="robot">
       <h2>Where is a cable robot used?</h2>
