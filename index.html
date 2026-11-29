@@ -523,25 +523,38 @@ addEventListener('scroll', () => { if (!fadeRaf) fadeRaf = requestAnimationFrame
 let zone = 0;
 const readZone = () => { const y = scrollY + innerHeight / 2; zone = y < secTour.offsetTop ? 0 : y < secGal.offsetTop ? 1 : y < secEnd.offsetTop ? 2 : 3; };
 readZone(); addEventListener('scroll', readZone, { passive: true }); addEventListener('resize', readZone);
-// the first screens are full pages: when the scrolling stops between two of them, glide to the nearest one (below the start of the roadmap the page scrolls freely)
+// the first screens are full pages: when the scrolling stops between two of them, glide on to the next one in the direction of the scroll
+// (a nudge of one wheel notch is enough, a tiny accidental move goes back where it started; below the start of the roadmap the page scrolls freely)
 {
-  let timer = 0, held = false;
+  let timer = 0, held = false, anchor = scrollY, prevY = scrollY, dir = 0;   // anchor: where the page last came to rest; dir: which way the reader last scrolled
   const settle = () => {
     timer = 0; if (held || document.hidden) return;
     const tops = [secHero, secTour, secGal, secEnd].map((el) => el.offsetTop), y = scrollY;
-    if (y > tops[3] + 2) return;
-    const best = tops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
-    if (Math.abs(best - y) < 3) return;
+    if (y > tops[3] + 2) { anchor = y; return; }
+    const near = tops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+    if (Math.abs(near - y) < 3) { anchor = near; return; }
+    let best = near;
+    if (Math.abs(y - anchor) >= Math.min(70, innerHeight * 0.08)) {
+      if (dir > 0) best = tops.find((t) => t > y + 2) ?? near;
+      else if (dir < 0) best = [...tops].reverse().find((t) => t < y - 2) ?? near;
+    }
     if (window.RA && RA.smoothTo) RA.smoothTo(best); else scrollTo({ top: best, behavior: reduce ? 'auto' : 'smooth' });
   };
-  const later = () => { clearTimeout(timer); timer = setTimeout(settle, 170); };
-  addEventListener('scroll', later, { passive: true });
+  const later = () => { clearTimeout(timer); timer = setTimeout(settle, 280); };
+  addEventListener('scroll', () => {                // the glide itself (html.scrolling) does not count as the reader's direction
+    const y = scrollY; if (y !== prevY && !document.documentElement.classList.contains('scrolling')) dir = Math.sign(y - prevY); prevY = y; later();
+  }, { passive: true });
   addEventListener('pointerdown', () => { held = true; }); addEventListener('pointerup', () => { held = false; later(); }); addEventListener('pointercancel', () => { held = false; later(); });
 }
 // keyboard and swipe move the step or the robot of the screen in view
 addEventListener('keydown', (e) => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; if (zone === 1) setStep(ui.step + d, true); else if (zone === 2) setGal(ui.gi + d); });
 let wheelAt = 0;                                  // a sideways swipe on a trackpad changes robot; the normal wheel always scrolls the page
-addEventListener('wheel', (e) => { if (zone !== 2 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5 || Math.abs(e.deltaX) < 20) return; e.preventDefault(); const now = performance.now(); if (now - wheelAt < 520) return; wheelAt = now; setGal(ui.gi + Math.sign(e.deltaX)); }, { passive: false });
+const onWheel = (e) => { if (zone !== 2 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5 || Math.abs(e.deltaX) < 20) return; e.preventDefault(); const now = performance.now(); if (now - wheelAt < 520) return; wheelAt = now; setGal(ui.gi + Math.sign(e.deltaX)); };
+{ // the listener blocks the wheel (passive: false), so it is only there while the gallery is in view: elsewhere the browser scrolls without waiting for it
+  let on = false;
+  const syncWheel = () => { const want = zone === 2; if (want === on) return; on = want; if (on) addEventListener('wheel', onWheel, { passive: false }); else removeEventListener('wheel', onWheel); };
+  addEventListener('scroll', syncWheel, { passive: true }); addEventListener('resize', syncWheel); syncWheel();
+}
 let sx = null; addEventListener('pointerdown', (e) => { sx = e.clientX; });
 addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) < 60 || e.target.closest('input,select,a,button,table')) return; if (zone === 1) setStep(ui.step - Math.sign(dx), true); else if (zone === 2) setGal(ui.gi - Math.sign(dx)); });
 setInterval(() => { if (zone === 1 && ui.auto && !document.hidden && performance.now() - ui.last > 8500) setStep(ui.step + 1); }, 500);
