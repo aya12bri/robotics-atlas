@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- gtm -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56S56W3V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <!-- /gtm -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cable robot (cable-driven parallel robot)</title>
+    <!-- seo -->
+    <meta name="description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, uses (Skycam, FAST)." />
+    <link rel="canonical" href="https://roboticsatlas.ayabriksine.com/cable" />
+    <link rel="alternate" hreflang="en" href="https://roboticsatlas.ayabriksine.com/cable" />
+    <link rel="alternate" hreflang="fr" href="https://roboticsatlas.ayabriksine.com/cable-fr" />
+    <link rel="alternate" hreflang="x-default" href="https://roboticsatlas.ayabriksine.com/cable" />
+    <meta property="og:locale" content="en_US" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Robotics Atlas" />
+    <meta property="og:title" content="Cable robot (cable-driven parallel robot)" />
+    <meta property="og:description" content="Interactive cable robot (cable-driven parallel robot, 8 cables or 4 suspended): cable lengths and winches, tensions that can only pull, wrench matrix, workspace, uses (Skycam, FAST)." />
+    <meta property="og:url" content="https://roboticsatlas.ayabriksine.com/cable" />
+    <meta property="og:image" content="https://roboticsatlas.ayabriksine.com/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#2f6bff" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- /seo -->
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      #view { width: 100%; height: 480px; border-radius: 6px; }
+      .cables { width: 100%; max-width: 720px; }
+      .cables td.bar { width: 40%; }
+      .cables .gauge { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+      .cables .gauge b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+      .cables tr.bad td { color: var(--bad); font-weight: 700; }
+      .cables tr.bad .gauge b { background: var(--bad); }
+      .cables tr.off td { opacity: 0.45; }
+      .cbl-figs { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+      .toolbar label:has(#cfgSel) { display: flex; align-items: center; gap: 6px; max-width: 100%; white-space: nowrap; }
+      #cfgSel { min-width: 0; max-width: 100%; flex: 1; }
+      .cbl-figs svg.wsvg { cursor: default; touch-action: auto; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+    <link rel="modulepreload" href="vendor/three.module.min.js" />
+    <link rel="modulepreload" href="vendor/addons/controls/OrbitControls.js" />
+    <script src="helpers.js"></script>
+  <script src="nav.js" defer></script></head>
+  <body>
+    <h1>Cable robot <span class="h1tag">8 cables</span></h1>
+    <p>
+      <a href="index.html" style="color:#ff9f43">← Robot list</a> ·
+      <a href="learn.html" style="color:#ff9f43">Learn the basics</a>
+    </p>
+
+    <div id="view"></div>
+
+    <p class="lead">A light platform hangs inside a large frame, held by <strong>cables</strong>. Each cable goes from a winch, over a pulley on the frame, to a point of the platform. The winches wind and unwind the cables together, and the platform moves in its <strong>six degrees of freedom</strong>. It is a parallel robot whose legs are cables: very light, very fast and as large as you want (a stadium, a radio telescope), but with one big rule: <strong>a cable can only pull, never push</strong>.</p>
+
+    <h2>Pose of the platform</h2>
+    <p>Here you drive the <strong>platform</strong> and the page computes the length and the tension of every cable. Change the payload: the cables must hold it, and the region the robot can reach changes.</p>
+    <div class="toolbar">
+      <label>Robot:
+        <select id="cfgSel">
+          <option value="full">8 cables, fully constrained (6 dof)</option>
+          <option value="susp">4 cables, suspended (3 dof, like a Skycam)</option>
+        </select>
+      </label>
+    </div>
+    <div id="controls"></div>
+
+    <h2>The cables</h2>
+    <p>Each cable must stay <strong>tight</strong> (at least 10 N) and below what its winch and the cable can take (500 N here). The bar shows the tension; a red line means no set of tensions can hold the platform in this pose.</p>
+    <div class="cmp-wrap"><table class="dh cables" id="cables"></table></div>
+    <p id="state"></p>
+
+    <h2>Kinematic diagram and workspace</h2>
+    <div class="toolbar">
+      <label>View:
+        <select id="viewSel">
+          <option value="top">Top view</option>
+          <option value="side">Side view</option>
+        </select>
+      </label>
+    </div>
+    <svg id="schema" viewBox="0 0 700 460"
+         style="width:100%;max-width:720px;background:#262626;border-radius:6px"></svg>
+    <p>The grey rectangle is the frame and its pulleys (squares: high pulleys, circles: low pulleys), the orange shape the platform and the lines the cables, numbered 1 to 8. The green area is the <strong>wrench-feasible workspace</strong> at the height (or depth) of the platform: the poses where the cables can hold the payload with all their tensions between 10 and 500 N. Make the payload heavier, or move the platform up: the area shrinks.</p>
+
+    <h2>Inverse model: one line per cable</h2>
+    <pre class="matrix">lᵢ = ‖ aᵢ − (p + R(ψ) · bᵢ) ‖        i = 1 … 8
+winch angle  θᵢ = (lᵢ − lᵢ,₀) / r     (r = radius of the drum)</pre>
+    <p>aᵢ is the exit point of cable i on its pulley, bᵢ its attachment point on the platform (in the platform frame), p the position of the centre of the platform and R its rotation. Like for the hexapod, each cable is <strong>a single distance</strong>: the inverse model is easy. The winch then turns by the length to wind divided by the radius of its drum. The cables are taken as straight lines without mass; on very large robots they sag under their own weight and the model must include the sag.</p>
+
+    <h2>Statics: cables can only pull</h2>
+    <p>Each cable pulls the platform along its own direction uᵢ (from the platform to the pulley) with a tension tᵢ. For the platform to stay still, the eight pulls must balance the weight: the forces add up to zero and so do the moments.</p>
+    <pre class="matrix">W · t = − w        with   column i of W = [ uᵢ ; (R bᵢ) × uᵢ ]
+                   and    t_min ≤ tᵢ ≤ t_max   for every cable</pre>
+    <p>W is the <strong>wrench matrix</strong> (6 × 8), t the eight tensions and w the weight of the platform and its load (a wrench: a force and a moment). Six equations for eight unknowns: there are <strong>two free numbers</strong>. With them the controller tightens the cables against each other without moving the platform, exactly like two people pulling on both sides of a rope. A hexapod leg can push; a cable cannot. This is why a fully constrained cable robot needs <strong>at least one cable more</strong> than its degrees of freedom (n + 1 cables for n degrees of freedom), or else gravity must act as the missing cable, as in a suspended robot.</p>
+    <div class="cbl-figs">
+      <svg id="poly" class="wsvg" viewBox="0 0 340 340" style="width:100%;max-width:340px"></svg>
+      <div style="flex:1;min-width:240px">
+        <p>The picture shows every possible choice of the two free numbers: here they are the tensions of the two last cables, and the six others follow from the equations. Each cable gives two straight limits (10 N and 500 N); what is left inside all of them is a <strong>polygon</strong> of good tension sets. The page takes the middle of the polygon (the barycentric method): the tensions stay as far as possible from both limits. When the polygon becomes empty, the pose is out of the workspace.</p>
+        <p id="polyTxt"></p>
+      </div>
+    </div>
+
+    <h2>Velocities and stiffness</h2>
+    <p>The cable speeds come from the same matrix: l̇ = − Wᵀ · [v ; ω]. Each cable speed is the platform velocity projected on the cable, as for the legs of the hexapod. A cable is a spring: the more it is pulled, and the shorter it is, the stiffer the platform. Raising the two free numbers (more internal tension) makes the robot stiffer, but the motors must work harder and the cables wear faster.</p>
+
+    <div class="robot">
+      <h2>Where is a cable robot used?</h2>
+      <p>Cameras flying over stadiums and concerts (Skycam, Spidercam: four cables, suspended), the receiver cabin of the FAST radio telescope in China (six cables, 500 m dish), the NIST RoboCrane, motion simulators (the CableRobot Simulator of the Max Planck Institute carries a person), research robots such as IPAnema (Fraunhofer) and CoGiRo (LIRMM and Tecnalia, 15 × 11 × 6 m), large 3D printing and building façades, the handling of huge parts (aircraft, wind turbine blades), high-bay warehouses and the rehabilitation of patients.</p>
+      <p><strong>Strengths:</strong> a huge workspace for a small cost, a very light moving part (high speeds and accelerations), the motors all fixed on the frame, easy to scale up and to move. <strong>Weaknesses:</strong> cables only pull (the tensions must be managed all the time), the cables can hit each other, the platform or obstacles, a lower stiffness than a rigid robot, a limited range of rotation, and cable sag and stretch on very large robots.</p>
+      <h3>End effector (tool)</h3>
+      <p>A camera on a stabilised gimbal, a gripper, a 3D printing nozzle, a seat for a person, a sensor or an antenna: the platform carries it, the cables never touch it.</p>
+    </div>
+
+    <p class="try"><a href="hexapod.html">Compare with the hexapod (legs that push and pull) →</a> · <a href="learn-parallel.html#l5">Course: parallel robots and Grübler's mobility →</a> · <a href="learn-parallel.html#l6">Models and singularities →</a></p>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { studio } from './studio3d.js';
+      const FR = (window.RA && RA.lang === 'fr') || /-fr(\.html)?$/.test(location.pathname), L = (en, fr) => (FR ? fr : en);
+      const D2R = Math.PI / 180, G0 = 9.81;
+
+      // ================= geometry (metres, z up) =================
+      const AX = 1.0, AY = 0.7, H = 1.5, ZL = 0.06;                             // half width and half depth of the frame, height of the high and low pulleys
+      const BX = 0.1, BY = 0.07, BZ = 0.05, M0 = 4;                             // half sizes of the platform, its mass (kg)
+      const TMIN = 10, TMAX = 500, DRUM = 0.03;                                 // tensions (N), radius of the winch drums (m)
+      // cables 1-4 from the high pulleys, 5-8 from the low ones. Each one goes to the platform corner on the other side in y:
+      // the cables cross, so that they can also hold the platform against a rotation about the vertical axis.
+      const CORN = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+      const CFG = {
+        full: { A: [...CORN.map(([sx, sy]) => [sx * AX, sy * AY, H]), ...CORN.map(([sx, sy]) => [sx * AX, sy * AY, ZL])],
+                B: [...CORN.map(([sx, sy]) => [sx * BX, -sy * BY, BZ]), ...CORN.map(([sx, sy]) => [sx * BX, -sy * BY, -BZ])], rows: 6 },
+        susp: { A: CORN.map(([sx, sy]) => [sx * AX, sy * AY, H]), B: CORN.map(() => [0, 0, BZ]), rows: 3 }
+      };
+      const rotz = (y) => [[Math.cos(y), -Math.sin(y), 0], [Math.sin(y), Math.cos(y), 0], [0, 0, 1]];
+      const mv = (M, v) => M.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+      const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), norm = (a) => Math.hypot(...a);
+      const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      // inverse model and wrench matrix: for each cable its length, its unit vector u (platform -> pulley) and its column of W
+      const cablesAt = (c, p, yaw) => { const R = rotz(c.rows === 6 ? yaw : 0);
+        return c.A.map((a, i) => { const rb = mv(R, c.B[i]), d = sub(a, add(p, rb)), l = norm(d), u = d.map((v) => v / l);
+          return { l, u, end: add(p, rb), col: c.rows === 6 ? [...u, ...cross(rb, u)] : u }; }); };
+      // W t = f: a particular solution t0 and the null space N (reduced row echelon form; the free columns are the free tensions)
+      const nullSpace = (cols, f) => {
+        const m = f.length, n = cols.length, M = f.map((fv, r) => [...cols.map((c) => c[r]), fv]), piv = [];
+        for (let c = 0, r = 0; c < n && r < m; c++) {
+          let p = r; for (let k = r + 1; k < m; k++) if (Math.abs(M[k][c]) > Math.abs(M[p][c])) p = k;
+          if (Math.abs(M[p][c]) < 1e-9) continue; [M[r], M[p]] = [M[p], M[r]];
+          const d = M[r][c]; for (let k = c; k <= n; k++) M[r][k] /= d;
+          for (let k = 0; k < m; k++) if (k !== r && M[k][c]) { const g = M[k][c]; for (let j = c; j <= n; j++) M[k][j] -= g * M[r][j]; }
+          piv.push(c); r++;
+        }
+        const free = [...Array(n).keys()].filter((c) => !piv.includes(c)), t0 = new Array(n).fill(0); piv.forEach((c, i) => { t0[c] = M[i][n]; });
+        const N = free.map((fc) => { const v = new Array(n).fill(0); v[fc] = 1; piv.forEach((c, i) => { v[c] = -M[i][fc]; }); return v; });
+        return { t0, N, free, rank: piv.length };
+      };
+      // the good tension sets: tmin <= t0 + N λ <= tmax, a polygon (2 free numbers) or a segment (1) in the λ plane.
+      // The answer is its centre (barycentric method), or null when it is empty.
+      const tensions = (cols, f) => {
+        const { t0, N, free, rank } = nullSpace(cols, f), k = N.length, n = cols.length;
+        if (rank < f.length || k < 1 || k > 2) return null;
+        const at = (lam) => t0.map((v, i) => v + N.reduce((s, Nj, j) => s + Nj[i] * lam[j], 0));
+        const ok = (lam) => at(lam).every((v) => v > TMIN - 1e-6 && v < TMAX + 1e-6);
+        const lim = []; for (let i = 0; i < n; i++) for (const b of [TMIN, TMAX]) lim.push([N.map((v) => v[i]), b - t0[i]]);
+        let V = [];
+        if (k === 2) { for (let a = 0; a < lim.length; a++) for (let b = a + 1; b < lim.length; b++) { const [p, u] = lim[a], [q, w] = lim[b], det = p[0] * q[1] - p[1] * q[0];
+            if (Math.abs(det) < 1e-12) continue; const lam = [(u * q[1] - p[1] * w) / det, (p[0] * w - u * q[0]) / det]; if (ok(lam)) V.push(lam); } }
+        else for (const [p, u] of lim) if (Math.abs(p[0]) > 1e-12) { const lam = [u / p[0]]; if (ok(lam)) V.push(lam); }
+        V = V.filter((v, i) => V.findIndex((w) => Math.hypot(...w.map((x, j) => x - v[j])) < 1e-6) === i);   // a corner where several limits meet counts once
+        if (!V.length) return { t: null, V: [], free, k };
+        let c;
+        if (k === 2) {                                                          // the vertices in order around the polygon, then its centre of area
+          const m = [V.reduce((s, v) => s + v[0], 0) / V.length, V.reduce((s, v) => s + v[1], 0) / V.length];
+          V.sort((a, b) => Math.atan2(a[1] - m[1], a[0] - m[0]) - Math.atan2(b[1] - m[1], b[0] - m[0]));
+          let A2 = 0, cx = 0, cy = 0; V.forEach((v, i) => { const w = V[(i + 1) % V.length], cr = v[0] * w[1] - w[0] * v[1]; A2 += cr; cx += (v[0] + w[0]) * cr; cy += (v[1] + w[1]) * cr; });
+          c = Math.abs(A2) > 1e-9 ? [cx / (3 * A2), cy / (3 * A2)] : m;
+        } else { const lo = Math.min(...V.map((v) => v[0])), hi = Math.max(...V.map((v) => v[0])); V = [[lo], [hi]]; c = [(lo + hi) / 2]; }
+        return { t: at(c), V, c, free, k };
+      };
+      const weight = (rows, mass) => (rows === 6 ? [0, 0, mass * G0, 0, 0, 0] : [0, 0, mass * G0]);   // W t must give the opposite of the weight
+
+      // ================= 3D scene =================
+      const box = document.getElementById('view');
+      const scene = new THREE.Scene();
+      if (window.RA && RA.darkParts) RA.darkParts(scene);
+      scene.background = new THREE.Color('#1d2638');
+      const camera = new THREE.PerspectiveCamera(42, box.clientWidth / box.clientHeight, 0.05, 50);
+      camera.position.set(2.3, 2.0, 2.9);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(box.clientWidth, box.clientHeight); box.appendChild(renderer.domElement);
+      const orbit = new OrbitControls(camera, renderer.domElement); orbit.target.set(0, 0.65, 0);
+      const hemi = new THREE.HemisphereLight('#ffffff', '#3a3a3a', 1.2); scene.add(hemi);
+      const sun = new THREE.DirectionalLight('#ffffff', 1.5); sun.position.set(3, 5, 2); scene.add(sun);
+      const grid = new THREE.GridHelper(4, 16, '#7a7a7a', '#3a3a3a'); scene.add(grid);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#253047' })); floor.position.y = -0.003; scene.add(floor);
+      RB.onTheme((light) => { scene.background.set(light ? '#d9dde3' : '#1d2638'); floor.material.color.set(light ? '#7d8691' : '#253047'); hemi.groundColor.set(light ? '#c9d0d8' : '#5d6b85'); hemi.intensity = light ? 1.2 : 1.75; sun.intensity = light ? 1.5 : 2.1; box.classList.toggle('light3d', light); });
+      const W3 = (v) => new THREE.Vector3(v[0], v[2], -v[1]);                   // maths (x, y, z up) -> scene (X, Y up, Z)
+      const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.25, ...o });
+      const place = (m, a, b) => { const d = b.clone().sub(a), n = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, n, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); };
+      // the frame: four posts and the beams at the top and at the bottom
+      const frameMat = mat('#4a5568'); frameMat.userData.raKeep = true;
+      const beam = (a, b, r = 0.025) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), frameMat); place(m, W3(a), W3(b)); scene.add(m); };
+      const PX = AX + 0.05, PY = AY + 0.05;
+      CORN.forEach(([sx, sy], i) => { const [tx, ty] = CORN[(i + 1) % 4]; beam([sx * PX, sy * PY, 0], [sx * PX, sy * PY, H + 0.05]);
+        beam([sx * PX, sy * PY, H + 0.05], [tx * PX, ty * PY, H + 0.05]); beam([sx * PX, sy * PY, 0.02], [tx * PX, ty * PY, 0.02], 0.02); });
+      // pulleys (on the frame) and winches (at the foot of each post)
+      const pulleys = CFG.full.A.map((a) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 20), mat('#222a33')); g.position.copy(W3(a)); g.rotation.x = Math.PI / 2; scene.add(g); return g; });
+      CORN.forEach(([sx, sy]) => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.1), mat('#2f6bff')); w.position.copy(W3([sx * (PX + 0.08), sy * PY, 0.05])); scene.add(w);
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(DRUM + 0.01, DRUM + 0.01, 0.1, 20), mat('#cfd8e3', { metalness: 0.6 })); d.rotation.z = Math.PI / 2; d.position.copy(W3([sx * (PX + 0.08), sy * PY - sy * 0.09, 0.05])); scene.add(d); });
+      // the platform and its load
+      const plat = new THREE.Group(); scene.add(plat);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2 * BX, 2 * BZ, 2 * BY), mat('#ff9f43')); plat.add(body);
+      const hook = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), mat('#ff9f43')); hook.position.y = BZ; plat.add(hook);
+      const load = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat('#cfd8e3')); plat.add(load);
+      const ropes = CFG.full.A.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8), new THREE.MeshBasicMaterial({ color: '#e8eef5' })); scene.add(m); return m; });
+      const resize = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+      window.addEventListener('resize', resize);
+      let visible = true; new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(box);
+      studio(THREE, renderer, scene);
+      renderer.setAnimationLoop(() => { if (!visible) return; orbit.update(); renderer.render(scene, camera); });
+
+      // the colour of a cable from its tension: green when slack-safe, orange when it pulls hard, red when out of the limits
+      const tcol = (t) => { if (t == null) return '#ff5a5f'; const s = Math.max(0, Math.min(1, (t - TMIN) / (TMAX - TMIN)));
+        const c0 = new THREE.Color('#2e9e5b'), c1 = new THREE.Color('#ffd166'), c2 = new THREE.Color('#ff9f43'); return '#' + (s < 0.5 ? c0.lerp(c1, s * 2) : c1.lerp(c2, s * 2 - 1)).getHexString(); };
+
+      // ================= update =================
+      const svg = document.getElementById('schema'), viewSel = document.getElementById('viewSel'), cfgSel = document.getElementById('cfgSel'), poly = document.getElementById('poly');
+      let P = [0, 0, 0.75], YAW = 0, LOAD = 5, pending = false;
+      const L0 = {}; for (const k of Object.keys(CFG)) L0[k] = cablesAt(CFG[k], [0, 0, 0.75], 0).map((c) => c.l);
+      // the wrench-feasible workspace in the plane of the view, on a grid (cached until something but the in-plane position changes)
+      let wsKey = '', wsCells = [];
+      const workspace = (c, view, mass) => {
+        const key = [cfgSel.value, view, mass, YAW, view === 'top' ? P[2] : P[1]].join('|'); if (key === wsKey) return wsCells;
+        const cells = [], f = weight(c.rows, mass), st = 0.05;
+        if (view === 'top') { for (let x = -AX + st / 2; x < AX; x += st) for (let y = -AY + st / 2; y < AY; y += st) { const r = tensions(cablesAt(c, [x, y, P[2]], YAW).map((k) => k.col), f); if (r && r.t) cells.push([x, y]); } }
+        else { for (let x = -AX + st / 2; x < AX; x += st) for (let z = ZL + st / 2; z < H; z += st) { const r = tensions(cablesAt(c, [x, P[1], z], YAW).map((k) => k.col), f); if (r && r.t) cells.push([x, z]); } }
+        wsKey = key; wsCells = cells; return cells;
+      };
+      function update() {
+        pending = false;
+        const cfgName = cfgSel.value, c = CFG[cfgName], n = c.A.length, mass = M0 + LOAD;
+        const cb = cablesAt(c, P, YAW), res = tensions(cb.map((k) => k.col), weight(c.rows, mass)), t = res && res.t;
+        // 3D
+        const yaw3 = c.rows === 6 ? YAW : 0;
+        plat.position.copy(W3(P)); plat.rotation.set(0, yaw3, 0);
+        body.visible = c.rows === 6; hook.visible = true; hook.position.y = c.rows === 6 ? BZ : BZ;
+        const s = 0.06 + 0.006 * LOAD; load.scale.set(s, s, s); load.position.y = c.rows === 6 ? -BZ - s / 2 : -s / 2 + BZ - 0.035; load.visible = LOAD > 0;
+        ropes.forEach((m, i) => { m.visible = i < n; if (i < n) { place(m, W3(c.A[i]), W3(cb[i].end)); m.material.color.set(tcol(t ? t[i] : null)); } });
+        pulleys.forEach((m, i) => { m.visible = i < n; });
+        // the table of the cables
+        document.getElementById('cables').innerHTML = `<tr><th>${L('Cable', 'Câble')}</th><th>${L('Length (mm)', 'Longueur (mm)')}</th><th>${L('Winch (turns)', 'Treuil (tours)')}</th><th>${L('Tension (N)', 'Tension (N)')}</th><th>${L('Tension between 10 and 500 N', 'Tension entre 10 et 500 N')}</th></tr>` +
+          cb.map((k, i) => { const turns = (k.l - L0[cfgName][i]) / (2 * Math.PI * DRUM);
+            return `<tr class="${t ? '' : 'bad'}"><td>${i + 1}</td><td>${(k.l * 1000).toFixed(0)}</td><td>${turns >= 0 ? '+' : '−'}${Math.abs(turns).toFixed(2)}</td><td>${t ? t[i].toFixed(0) : '—'}</td><td class="bar"><div class="gauge"><b style="width:${t ? Math.max(2, Math.min(100, t[i] / TMAX * 100)).toFixed(1) : 100}%"></b></div></td></tr>`; }).join('');
+        document.getElementById('state').innerHTML = t
+          ? L(`The ${n} cables hold the platform and its ${LOAD} kg load (${(mass * G0).toFixed(0)} N in all) with every tension between ${TMIN} and ${TMAX} N: the pose is in the workspace.`,
+              `Les ${n} câbles tiennent la plateforme et sa charge de ${LOAD} kg (${(mass * G0).toFixed(0)} N en tout) avec toutes les tensions entre ${TMIN} et ${TMAX} N : la pose est dans l'espace de travail.`)
+          : `<strong style="color:var(--bad)">${L('Out of the workspace: to hold the platform here, at least one cable would have to push, go slack or pull harder than 500 N.', 'Hors de l\'espace de travail : pour tenir la plateforme ici, au moins un câble devrait pousser, se détendre ou tirer plus de 500 N.')}</strong>`;
+        // the diagram, with the workspace behind it
+        const view = viewSel.value, S = 290, M2 = view === 'top' ? (v) => [350 + v[0] * S, 220 - v[1] * S] : (v) => [350 + v[0] * S, 425 - v[2] * 260];
+        const pr = (v) => (view === 'top' ? [v[0], v[1]] : [v[0], v[2]]);
+        svg.innerHTML = '';
+        const st = 0.05, cw = st * S, ch = view === 'top' ? st * S : st * 260;
+        workspace(c, view, mass).forEach(([a, b]) => { const q = view === 'top' ? M2([a, b, 0]) : M2([a, 0, b]); RB.shape(svg, 'rect', { x: (q[0] - cw / 2).toFixed(1), y: (q[1] - ch / 2).toFixed(1), width: (cw + 0.4).toFixed(1), height: (ch + 0.4).toFixed(1), fill: '#2e9e5b', 'fill-opacity': 0.35 }); });
+        const fr = view === 'top' ? [[-AX, -AY, 0], [AX, -AY, 0], [AX, AY, 0], [-AX, AY, 0]] : [[-AX, 0, 0], [AX, 0, 0], [AX, 0, H], [-AX, 0, H]];
+        RB.shape(svg, 'polygon', { points: fr.map((q) => M2(q).map((v) => v.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#9fb0c3', 'stroke-width': 2.5 });
+        if (view === 'side') RB.shape(svg, 'line', { x1: 20, y1: M2([0, 0, 0])[1], x2: 680, y2: M2([0, 0, 0])[1], stroke: '#7a7a7a', 'stroke-width': 2 });
+        // the platform: its outline (top or bottom face) in the view
+        const R = rotz(yaw3), corners = view === 'top' ? [[-BX, -BY, 0], [BX, -BY, 0], [BX, BY, 0], [-BX, BY, 0]] : [[-BX, 0, -BZ], [BX, 0, -BZ], [BX, 0, BZ], [-BX, 0, BZ]];
+        if (c.rows === 6) RB.shape(svg, 'polygon', { points: corners.map((q) => M2(add(P, mv(R, q))).map((v) => v.toFixed(1)).join(',')).join(' '), fill: '#ff9f43', 'fill-opacity': 0.3, stroke: '#ff9f43', 'stroke-width': 2.5 });
+        cb.forEach((k, i) => { const pa = M2(c.A[i]), pb = M2(k.end);
+          // high and low cables are labelled at different places (they overlap in the top view)
+          RB.shape(svg, 'line', { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], stroke: tcol(t ? t[i] : null), 'stroke-width': 2.5, 'stroke-dasharray': i >= 4 ? '7 4' : '' });
+          const f = i < 4 ? 0.62 : 0.3, mid = [pa[0] * f + pb[0] * (1 - f), pa[1] * f + pb[1] * (1 - f)]; RB.label(svg, mid[0] + 6, mid[1] - 6, String(i + 1), '#ffffff', 14); });
+        c.A.forEach((a, i) => { const q = M2(a); if (i < 4) RB.shape(svg, 'rect', { x: q[0] - 7, y: q[1] - 7, width: 14, height: 14, fill: '#262626', stroke: '#9fb0c3', 'stroke-width': 2 });
+          else RB.shape(svg, 'circle', { cx: q[0], cy: q[1], r: 5, fill: '#262626', stroke: '#9fb0c3', 'stroke-width': 2 }); });
+        const pc = M2(P); RB.shape(svg, 'circle', { cx: pc[0], cy: pc[1], r: 4, fill: '#ff9f43' });
+        RB.label(svg, 350, 452, view === 'top' ? L(`top view · height z = ${(P[2] * 100).toFixed(0)} cm`, `vue de dessus · hauteur z = ${(P[2] * 100).toFixed(0)} cm`) : L(`side view · depth y = ${(P[1] * 100).toFixed(0)} cm`, `vue de côté · profondeur y = ${(P[1] * 100).toFixed(0)} cm`), '#cfd8e3', 14, 'middle');
+        // the polygon (or segment) of the good tension sets
+        drawPoly(res, n);
+      }
+      function drawPoly(res, n) {
+        poly.innerHTML = '';
+        const X0 = 50, Y0 = 290, SZ = 260, sc = (v) => (v / TMAX) * SZ;   // the λ plane from 0 to TMAX on both axes
+        const txt = document.getElementById('polyTxt');
+        RB.shape(poly, 'rect', { x: X0 + sc(TMIN), y: Y0 - sc(TMAX), width: sc(TMAX - TMIN), height: res && res.k === 1 ? 0 : sc(TMAX - TMIN), fill: 'none', stroke: '#4a5568', 'stroke-dasharray': '4 4' });
+        RB.arrow(poly, X0, Y0, X0 + SZ + 18, Y0, '#9fb0c3');
+        if (!res || res.k === 2) RB.arrow(poly, X0, Y0, X0, Y0 - SZ - 18, '#9fb0c3');
+        const nm = (j) => (res ? res.free[j] + 1 : n - 1 + j);
+        RB.label(poly, X0 + SZ + 10, Y0 - 10, `t${nm(0)} (N)`, '#cfd8e3', 13, 'end');
+        if (!res || res.k === 2) RB.label(poly, X0 + 6, Y0 - SZ - 6, `t${nm(1)} (N)`, '#cfd8e3', 13);
+        RB.label(poly, X0, Y0 + 22, '0', '#9fb0c3', 12, 'middle'); RB.label(poly, X0 + SZ, Y0 + 22, String(TMAX), '#9fb0c3', 12, 'middle');
+        if (!res || res.k === 2) RB.label(poly, X0 - 8, Y0 - SZ + 4, String(TMAX), '#9fb0c3', 12, 'end');
+        if (!res || !res.t) { RB.label(poly, X0 + SZ / 2, Y0 - SZ / 2, L('empty', 'vide'), '#ff6b6b', 18, 'middle');
+          txt.innerHTML = `<strong style="color:var(--bad)">${L('The polygon is empty: no tension set can hold the platform in this pose.', 'Le polygone est vide : aucun jeu de tensions ne peut tenir la plateforme dans cette pose.')}</strong>`; return; }
+        const clip = (v) => Math.max(-20, Math.min(TMAX + 20, v));
+        if (res.k === 2) {
+          RB.shape(poly, 'polygon', { points: res.V.map((v) => `${(X0 + sc(clip(v[0]))).toFixed(1)},${(Y0 - sc(clip(v[1]))).toFixed(1)}`).join(' '), fill: '#2e9e5b', 'fill-opacity': 0.4, stroke: '#2e9e5b', 'stroke-width': 2 });
+          RB.shape(poly, 'circle', { cx: X0 + sc(res.c[0]), cy: Y0 - sc(res.c[1]), r: 6, fill: '#ff9f43', stroke: '#262626', 'stroke-width': 2 });
+          txt.innerHTML = L(`The green polygon has ${res.V.length} corners. The orange dot is the chosen pair: t${res.free[0] + 1} = ${res.c[0].toFixed(0)} N and t${res.free[1] + 1} = ${res.c[1].toFixed(0)} N.`,
+            `Le polygone vert a ${res.V.length} sommets. Le point orange est le couple choisi : t${res.free[0] + 1} = ${res.c[0].toFixed(0)} N et t${res.free[1] + 1} = ${res.c[1].toFixed(0)} N.`);
+        } else {
+          const y = Y0 - SZ / 2; RB.shape(poly, 'line', { x1: X0 + sc(clip(res.V[0][0])), y1: y, x2: X0 + sc(clip(res.V[1][0])), y2: y, stroke: '#2e9e5b', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-opacity': 0.7 });
+          RB.shape(poly, 'circle', { cx: X0 + sc(res.c[0]), cy: y, r: 6, fill: '#ff9f43', stroke: '#262626', 'stroke-width': 2 });
+          txt.innerHTML = L(`Suspended robot: 3 equations for 4 cables, so only <strong>one</strong> free number, and the good choices form a segment (from ${res.V[0][0].toFixed(0)} to ${res.V[1][0].toFixed(0)} N for cable ${res.free[0] + 1}). Gravity keeps the cables tight: the platform cannot be pulled down.`,
+            `Robot suspendu : 3 équations pour 4 câbles, donc un <strong>seul</strong> nombre libre, et les bons choix forment un segment (de ${res.V[0][0].toFixed(0)} à ${res.V[1][0].toFixed(0)} N pour le câble ${res.free[0] + 1}). La gravité garde les câbles tendus : on ne peut pas tirer la plateforme vers le bas.`);
+        }
+      }
+      const later = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
+      viewSel.addEventListener('change', later);
+      cfgSel.addEventListener('change', () => { wsKey = ''; later(); });
+      RB.controls(document.getElementById('controls'), [
+        { label: L('x · width', 'x · largeur'), min: -90, max: 90, step: 1, value: 0, unit: 'cm' },
+        { label: L('y · depth', 'y · profondeur'), min: -60, max: 60, step: 1, value: 0, unit: 'cm' },
+        { label: L('z · height', 'z · hauteur'), min: 15, max: 140, step: 1, value: 75, unit: 'cm' },
+        { label: L('yaw ψ (about z, 8 cables only)', 'lacet ψ (autour de z, 8 câbles seulement)'), min: -30, max: 30, step: 1, value: 0, unit: '°' },
+        { label: L('payload', 'charge'), min: 0, max: 30, step: 1, value: 5, unit: 'kg' }
+      ], (v) => { P = [v[0] / 100, v[1] / 100, v[2] / 100]; YAW = v[3] * D2R; LOAD = v[4]; later(); });
+    </script>
+  </body>
+</html>
