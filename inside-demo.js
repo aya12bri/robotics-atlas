@@ -128,12 +128,12 @@ function rotaryJoint(o) {
     for (const [x, y] of [[-0.36, -0.42], [0.36, -0.42], [0, -0.55]]) { const cp = cylA(0.09, 0.32, P.alu, 20); cp.position.set(x, y, -0.2); b.add(cp); }
     const con = boxC(0.38, 0.14, 0.12, P.white); con.position.set(0, 0.62, -0.09); b.add(con);
     for (let i = 0; i < 8; i++) { const tr = boxC(0.02, 0.38, 0.005, P.gold); tr.position.set(-0.14 + i * 0.04, 0.32, -0.04); b.add(tr); }
-    add('drv', b, V(0, 0, -2.4));
+    add('drv', b, V(0, 2.1, -0.7));   // lifted out sideways (not down the axis, where it went under the floor on vertical joints)
   }
   { const e = new THREE.Group(); e.position.z = -2.05;            // encoder: disc + read head
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.72, 64), new THREE.MeshStandardMaterial({ map: discTexture(), transparent: true, side: THREE.DoubleSide, roughness: 0.2 })); e.add(disc); turning.disc = disc;
     const head = boxC(0.32, 0.22, 0.24, P.black); head.position.set(0, 0.68, 0); e.add(head); const led = boxC(0.06, 0.06, 0.02, P.red); led.position.set(0, 0.6, 0.13); e.add(led);
-    add('enc', e, V(0, 0, -1.9)); }
+    add('enc', e, V(0, 2.1, -0.2)); }
   { const b = new THREE.Group(); b.position.z = -1.5;             // brake: coil housing, armature, friction disc
     b.add(cylA(0.95, 0.32, P.dark, 48)); const coil = cylA(0.7, 0.2, P.copper, 40); coil.position.z = -0.02; b.add(coil); turning.coil = coil;
     const arm = cylA(0.9, 0.06, P.steel, 48); arm.position.z = 0.22; b.add(arm); turning.armature = arm;
