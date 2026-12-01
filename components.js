@@ -166,17 +166,31 @@
       let ex = null, parts = [], wires = [], pending = null, drag = null, result = null, hist = [];
       B.innerHTML = `<div class="cp-bhead">
           <label class="cp-exsel"><span>${L('Exercise', 'Exercice')}</span><select></select></label>
-          <div class="cp-bbtn"><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
+          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
         </div>
         <div class="cp-brief"></div>
         <div class="cp-add" hidden><label><span>${L('Add a part', 'Ajouter une pièce')}</span><select></select></label><button type="button" class="btn" data-act="add">${L('Add', 'Ajouter')}</button></div>
         <div class="cp-bmain">
-          <div class="cp-boardwrap"><svg class="cp-board" role="application" aria-label="${L('Wiring board', 'Plan de câblage')}"></svg>
-            <p class="cp-hint">${L('Drag from a pin to another pin to draw a wire (or tap one pin, then the other). Tap a wire to remove it. Drag a part by its body to move it.', 'Glissez d\'une broche à une autre pour tirer un fil (ou touchez une broche, puis l\'autre). Touchez un fil pour l\'enlever. Faites glisser une pièce par son corps pour la déplacer.')}</p></div>
+          <div class="cp-boardwrap"><div class="cp-b3" hidden></div><svg class="cp-board" role="application" aria-label="${L('Wiring board', 'Plan de câblage')}"></svg>
+            <p class="cp-hint"></p></div>
           <aside class="cp-checks" aria-live="polite"></aside>
         </div>
         <details class="cp-legend"><summary>${L('Wire colours', 'Couleurs des fils')}</summary><ul>${Object.keys(KCOL).map((f) => `<li><i style="--c:${KCOL[f]}"></i>${esc(KNAME[f])}</li>`).join('')}</ul></details>`;
       const sel = B.querySelector('.cp-exsel select'), svg = B.querySelector('.cp-board'), brief = B.querySelector('.cp-brief'), checks = B.querySelector('.cp-checks'), addBox = B.querySelector('.cp-add'), addSel = addBox.querySelector('select');
+      const b3 = B.querySelector('.cp-b3'), hint = B.querySelector('.cp-hint');
+      const HINT2 = L('Drag from a pin to another pin to draw a wire (or tap one pin, then the other). Tap a wire to remove it. Drag a part by its body to move it.', 'Glissez d\'une broche à une autre pour tirer un fil (ou touchez une broche, puis l\'autre). Touchez un fil pour l\'enlever. Faites glisser une pièce par son corps pour la déplacer.');
+      const HINT3 = L('Drag from a pin to another pin to wire (or tap one, then the other). Tap a wire to remove it, drag a part to move it. Drag the mat to turn around, right-drag or two fingers to pan, wheel or pinch to zoom.', 'Glissez d\'une broche à une autre pour câbler (ou touchez l\'une, puis l\'autre). Touchez un fil pour l\'enlever, faites glisser une pièce pour la déplacer. Faites glisser le tapis pour tourner autour, clic droit ou deux doigts pour décaler, molette ou pincement pour zoomer.');
+      const webgl = (() => { try { const c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } })();
+      let view = (() => { try { return localStorage.getItem('ra-comp-view'); } catch (e) { return null; } })() || (webgl ? '3d' : '2d');
+      if (!webgl) view = '2d';
+      let mounted = false;
+      const api3 = {
+        connect: (a, b) => { connect(a, b); pending = null; render(); },
+        remove: (i) => { hist.push(wires.slice()); wires = wires.filter((_, j) => j !== i); save(); render(); },
+        move: (iid, x, y) => { const p = partOf(iid); if (p) { p.x = Math.max(-40, x); p.y = Math.max(-40, y); save(); render(); } },
+        pending: (k) => { pending = k; render(); }
+      };
+      window.addEventListener('ra-b3-ready', () => { if (current === 'bench' && view === '3d') render(); });
       const lvName = [L('easy', 'facile'), L('medium', 'moyen'), L('advanced', 'avancé')];
       sel.innerHTML = [['robot', L('Robotics', 'Robotique')], ['ind', L('Industrial automation', 'Automatisme industriel')]].map(([f, t]) => `<optgroup label="${esc(t)}">${D.EX.filter((x) => x.fam === f).map((x, i) => `<option value="${x.id}">${i + 1}. ${esc(tx(x.n))} (${lvName[x.lv - 1]})</option>`).join('')}</optgroup>`).join('') + `<optgroup label="${L('Free', 'Libre')}"><option value="free">${L('Free bench: choose your parts', 'Banc libre : choisissez vos pièces')}</option></optgroup>`;
       addSel.innerHTML = D.CATS.map((c) => `<optgroup label="${esc(tx(c.n))}">${D.PARTS.filter((p) => p.cat === c.id).map((p) => `<option value="${p.id}">${esc(tx(p.n))}</option>`).join('')}</optgroup>`).join('');
@@ -207,6 +221,16 @@
 
       function render() {
         result = W.check({ parts: parts.map((p) => ({ iid: p.iid, pid: p.pid })), wires }, D);
+        B.querySelectorAll('[data-view]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'); b.disabled = b.dataset.view === '3d' && !webgl; });
+        if (view === '3d' && window.RA_B3) {
+          const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
+          svg.setAttribute('hidden', ''); b3.hidden = false; hint.textContent = HINT3;
+          if (!mounted) { window.RA_B3.mount(b3, api3); mounted = true; }
+          window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
+            colorOf: (q) => pinColor(q), wireColor: (a, b) => KCOL[wireFam(a, b)] });
+          renderChecks(); return;
+        }
+        svg.removeAttribute('hidden'); b3.hidden = true; hint.textContent = HINT2;
         svg.innerHTML = '';
         let wMax = 1100, hMax = 560;
         parts.forEach((p) => { const gm = geom(D.byId[p.pid]); wMax = Math.max(wMax, p.x + gm.w + 60); hMax = Math.max(hMax, p.y + gm.h + 60); });
@@ -244,6 +268,7 @@
         const li = e.target.closest('li[data-pins]'); if (!li) return;
         const ks = li.dataset.pins.split(' ').filter(Boolean);
         svg.querySelectorAll('.cp-pin.hl').forEach((c) => c.classList.remove('hl'));
+        if (view === '3d' && window.RA_B3 && mounted) window.RA_B3.highlight(ks);
         ks.forEach((k) => { const c = svg.querySelector(`.cp-pin[data-pin="${CSS.escape(k)}"]`); if (c) c.classList.add('hl'); });
         setTimeout(() => svg.querySelectorAll('.cp-pin.hl').forEach((c) => c.classList.remove('hl')), 2200);
       });
@@ -291,6 +316,8 @@
         svg.querySelectorAll('.cp-wire').forEach((g) => { const w = wires[+g.getAttribute('data-w')]; const a = pinXY(w[0]), b = pinXY(w[1]); if (!a || !b) return; const d = curve(a, b); g.querySelectorAll('path').forEach((p) => p.setAttribute('d', d)); });
       }
       B.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-view]');
+        if (v && !v.disabled) { view = v.dataset.view; try { localStorage.setItem('ra-comp-view', view); } catch (er) { /* */ } pending = null; render(); return; }
         const b = e.target.closest('[data-act]'); if (!b) return;
         const a = b.dataset.act;
         if (a === 'undo' && hist.length) { wires = hist.pop(); save(); render(); }

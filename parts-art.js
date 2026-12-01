@@ -10,7 +10,10 @@
   const C = (x, y, r, f, ex) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${f}"${ex ? ' ' + ex : ''}/>`;
   const P = (d, f, ex) => `<path d="${d}" fill="${f}"${ex ? ' ' + ex : ''}/>`;
   const S = (d, s, w, ex) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"${ex ? ' ' + ex : ''}/>`;
-  const X = (x, y, s, size, f, a, wgt, ex) => `<text x="${n(x)}" y="${n(y)}" font-size="${size}" fill="${f}"${a ? ` text-anchor="${a}"` : ''}${wgt ? ` font-weight="${wgt}"` : ''} class="ar-t"${ex ? ' ' + ex : ''}>${String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
+  const X = (x, y, s, size, f, a, wgt, ex) => {                    // one class attribute only: the drawing must stay valid XML (it becomes a 3D texture)
+    let cls = 'ar-t'; ex = (ex || '').replace(/\s*class="([^"]*)"/, (m, c) => { cls += ' ' + c; return ''; }).trim();
+    return `<text x="${n(x)}" y="${n(y)}" font-size="${size}" fill="${f}"${a ? ` text-anchor="${a}"` : ''}${wgt ? ` font-weight="${wgt}"` : ''} class="${cls}"${ex ? ' ' + ex : ''}>${String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
+  };
   const SHADE = 'fill="#000" opacity="0.18"';
   // ------------------------------------------------------------------ small parts that come back often
   const pcb = (w, h, col, o) => {                                    // a printed circuit board: shadow, board, edge, mounting holes

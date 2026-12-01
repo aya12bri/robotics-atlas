@@ -2317,6 +2317,9 @@ body.compare { --cmpw: 1120px; }
 .cp-bmain { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0.9rem; align-items: start; }
 .cp-boardwrap { min-width: 0; border-radius: 14px; border: 1px solid var(--border); overflow: auto; background: #2c6150; }
 .cp-board { display: block; width: 100%; min-width: 760px; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cp-b3 { position: relative; height: clamp(440px, 68vh, 720px); background: #15211d; } .cp-b3[hidden] { display: none; } .cp-b3 canvas { display: block; }
+.cp-board[hidden] { display: none; }
+.cp-view { margin-right: 0.3rem; } .cp-view button { padding: 0.35rem 0.85rem; font-family: var(--mono); } .cp-view button:disabled { opacity: 0.4; cursor: not-allowed; }
 .cp-bg { fill: #2c6150; }
 .cp-board { background: #2c6150; background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); background-size: 24px 24px; }
 .cp-part { cursor: grab; } .cp-part.drag { cursor: grabbing; opacity: 0.9; }
