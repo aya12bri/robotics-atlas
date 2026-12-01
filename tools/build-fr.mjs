@@ -33,6 +33,7 @@ const frLinks = (h) => h.replace(/(\shref=")([a-z0-9-]+\.html)([?#][^"]*)?"/g, (
 const OWN_FR = {
   'about.html': ['À propos de Robotics Atlas', 'Un site gratuit pour apprendre la robotique, du premier robot au niveau Master.'],
   'certificate.html': ['Mes certificats', 'Terminez un cours de Robotics Atlas pour obtenir un certificat à votre nom, à imprimer ou à enregistrer en PDF.'],
+  'components.html': ['Composants et câblage', 'Les pièces qui construisent un robot ou une machine automatisée, du microcontrôleur à l\'automate : ce que fait chacune, ses broches, ses tensions et les erreurs classiques. Puis câblez-les sur le banc, où chaque connexion est vérifiée.'],
   'exam.html': ['Examens finaux', 'Un examen final par cours : 12 questions, corrigées tout de suite, avec l\'explication de chaque réponse.'],
   'glossary.html': ['Glossaire de la robotique', 'Tous les mots de la robotique au même endroit, avec leur sens, en français et en anglais, et la leçon qui les explique.'],
   'projects.html': ['Projets guidés', 'Trois vrais projets : un bras à servos, un suiveur de ligne et un robot mobile ROS 2, avec pièces, prix, câblage, code et tests.'],

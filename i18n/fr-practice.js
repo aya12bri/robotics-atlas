@@ -59,6 +59,8 @@ RA.add({
  "19nmkzj5w5": "Faites passer le bras par une singularité avec et sans amortissement, et comparez les vitesses articulaires.",
  "29vis5ysl1i": "Singularités, leçon 8 : l'inverse amorti",
  "pcwt206u70": "Du vrai code et de vrais robots, étape par étape, jusqu'à un projet terminé.",
+ "r4125qii80": "Composants et câblage",
+ "4s9f6xvo04": "56 vraies pièces, de l'ESP32 à l'automate, et un banc de câblage qui vérifie chaque fil : tensions, courant, masses, bus, 24 V et air.",
  "r1vxgt0476": "Coder un bras robot en Python",
  "2dy83e7d8te": "Modèles direct et inverse, un moteur DH, des trajectoires, puis un vrai bras à servos.",
  "znjwbqfu1s": "Projets guidés",
