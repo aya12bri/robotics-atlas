@@ -49,25 +49,24 @@
     };
     const pinLabel = (P, q) => (P.label && P.label[q.id] ? tx(P.label[q.id]) : q.id) + (q.pwm && P.id === 'uno' ? '~' : '');
 
-    // ------------------------------------------------------------------ a part drawn as a block with its pins (shared by the sheets and the bench)
-    const PW = 184, HEAD = 34, ROW = 21;
-    const geom = (P) => { const l = P.pins.filter((q) => q.side === 'l'), r = P.pins.filter((q) => q.side === 'r'); return { l, r, h: HEAD + Math.max(l.length, r.length, 1) * ROW + 8 }; };
-    const pinPos = (P, q) => { const g = geom(P), list = q.side === 'l' ? g.l : g.r, i = list.indexOf(q); return [q.side === 'l' ? 0 : PW, HEAD + 4 + i * ROW + ROW / 2]; };
-    function drawPart(svg, P, x, y, iid, deletable) {
-      const g = el('g', { class: 'cp-part', transform: `translate(${x},${y})`, 'data-iid': iid || '' }, svg), gm = geom(P), c = cat[P.cat].c;
-      el('rect', { class: 'cp-body', x: 0, y: 0, width: PW, height: gm.h, rx: 10 }, g);
-      el('rect', { x: 0, y: 0, width: PW, height: HEAD, rx: 10, fill: c }, g); el('rect', { x: 0, y: HEAD - 10, width: PW, height: 10, fill: c }, g);
-      const t = el('text', { x: 10, y: 22, class: 'cp-ptitle' }, g); t.textContent = shortName(P);
-      if (deletable) { const x2 = el('text', { x: PW - 16, y: 22, class: 'cp-del', 'data-del': iid }, g); x2.textContent = '×'; el('title', {}, x2).textContent = L('Remove this part', 'Retirer cette pièce'); }
+    // ------------------------------------------------------------------ a part drawn as it really looks, seen from above (parts-art.js), with clickable pins
+    const AR = window.RA_ART;
+    const geom = (P) => AR.geom(P);
+    const pinPos = (P, q) => { const p = geom(P).pins[q.id]; return [p.x, p.y, p.d]; };
+    function drawPart(svg, P, x, y, iid, deletable, pinLayer) {
+      const g = el('g', { class: 'cp-part', transform: `translate(${x},${y})`, 'data-iid': iid || '' }, svg), gm = geom(P);
+      const art = el('g', { class: 'cp-art' }, g);
+      art.innerHTML = AR.svg(P, (id) => pinLabel(P, P.pins.find((q) => q.id === id)));
+      const cap = el('text', { x: gm.w / 2, y: gm.h + (Object.values(gm.pins).some((p) => p.d === 'b') ? 34 : 18), class: 'cp-cap', 'text-anchor': 'middle' }, g); cap.textContent = tx(P.n);
+      if (deletable) { const d = el('g', { class: 'cp-del', 'data-del': iid, transform: `translate(${gm.w - 2},-6)` }, g); el('circle', { r: 10 }, d); el('path', { d: 'M-4 -4 L4 4 M4 -4 L-4 4' }, d); el('title', {}, d).textContent = L('Remove this part', 'Retirer cette pièce'); }
+      const pg = pinLayer ? el('g', { class: 'cp-pg', transform: `translate(${x},${y})` }, pinLayer) : g;
       P.pins.forEach((q) => {
-        const [px, py] = pinPos(P, q);
-        const lab = el('text', { x: q.side === 'l' ? 12 : PW - 12, y: py + 4, class: 'cp-plab', 'text-anchor': q.side === 'l' ? 'start' : 'end' }, g); lab.textContent = pinLabel(P, q);
-        const pc = el('circle', { cx: px, cy: py, r: 6.5, class: 'cp-pin', fill: pinColor(q), 'data-pin': iid ? iid + '.' + q.id : '' }, g);
+        const p = gm.pins[q.id];
+        const pc = el('circle', { cx: p.x, cy: p.y, r: 9, class: 'cp-pin', stroke: pinColor(q), 'data-pin': iid ? iid + '.' + q.id : '' }, pg);
         el('title', {}, pc).textContent = `${pinLabel(P, q)} — ${pinInfo(q)}`;
       });
       return g;
     }
-    function shortName(P) { let n = tx(P.n); if (n.length > 22) n = n.replace(/\s*\(.*\)/, ''); if (n.length > 22) { n = n.slice(0, 21); n = n.slice(0, Math.max(12, n.lastIndexOf(' '))) + '…'; } return n; }
 
     // ------------------------------------------------------------------ the page frame: three tabs
     const TABS = [['catalogue', L('Catalogue', 'Catalogue'), L(`${D.PARTS.length} components, robotics and industrial`, `${D.PARTS.length} composants, robotique et industrie`)],
@@ -105,10 +104,11 @@
       catdesc.textContent = cv.cat ? tx(cat[cv.cat].d) : '';
       const q = cv.q.trim().toLowerCase();
       const list = D.PARTS.filter((P) => cats.some((c) => c.id === P.cat) && (!cv.cat || P.cat === cv.cat) && (!q || q.split(/\s+/).every((w) => text(P).includes(w))));
-      grid.innerHTML = list.length ? list.map((P) => `<button type="button" class="cp-card" data-part="${P.id}" style="--c:${cat[P.cat].c}">
+      grid.innerHTML = list.length ? list.map((P) => { const gm = geom(P); return `<button type="button" class="cp-card" data-part="${P.id}" style="--c:${cat[P.cat].c}">
+          <svg class="cp-thumb" viewBox="${-24} ${-24} ${gm.w + 48} ${gm.h + 48}" aria-hidden="true" preserveAspectRatio="xMidYMid meet">${AR.svg(P, (id) => pinLabel(P, P.pins.find((q) => q.id === id)))}</svg>
           <span class="cp-cat">${esc(tx(cat[P.cat].n))}</span><strong>${esc(tx(P.n))}</strong><span class="cp-tag">${esc(tx(P.tag || ''))}</span>
           <span class="cp-meta"><span>${P.pins.length} ${L('pins', 'broches')}</span><span>≈ ${num(P.price[0])}–${num(P.price[1])} €</span></span>
-          ${(P.buses || []).length ? `<span class="cp-buses">${P.buses.map((b) => `<i>${esc(tx(b))}</i>`).join('')}</span>` : ''}</button>`).join('')
+          ${(P.buses || []).length ? `<span class="cp-buses">${P.buses.map((b) => `<i>${esc(tx(b))}</i>`).join('')}</span>` : ''}</button>`; }).join('')
         : `<p class="cp-empty">${L('No component matches this search.', 'Aucun composant ne correspond à cette recherche.')}</p>`;
     }
     C.addEventListener('click', (e) => {
@@ -134,7 +134,7 @@
           <button type="button" class="cp-x" aria-label="${L('Close', 'Fermer')}">×</button></header>
         <p class="cp-lead">${esc(tx(P.d))}</p>
         <div class="cp-sheet-grid">
-          <figure class="cp-fig"><svg viewBox="-40 -6 ${PW + 80} ${gm.h + 12}" role="img" aria-label="${L('Pins of', 'Broches de')} ${esc(tx(P.n))}"></svg><figcaption>${L('Hover a pin to see what it is.', 'Survolez une broche pour voir ce que c\'est.')}</figcaption></figure>
+          <figure class="cp-fig"><svg viewBox="-46 -46 ${gm.w + 92} ${gm.h + 96}" role="img" aria-label="${L('Pins of', 'Broches de')} ${esc(tx(P.n))}"></svg><figcaption>${L('Hover a pin to see what it is.', 'Survolez une broche pour voir ce que c\'est.')}</figcaption></figure>
           <div><table class="cp-specs"><tbody>${P.specs.map((s) => `<tr><th>${esc(tx(s[0]))}</th><td>${esc(tx(s[1]))}</td></tr>`).join('')}
             <tr><th>${L('Price', 'Prix')}</th><td>≈ ${num(P.price[0])}–${num(P.price[1])} € <small>(${L('indicative', 'indicatif')})</small></td></tr>
             <tr><th>${L('Weight', 'Masse')}</th><td>${P.g >= 1000 ? num(P.g / 1000) + ' kg' : num(P.g) + ' g'}</td></tr></tbody></table>
@@ -146,7 +146,7 @@
         <h3>${L('Where it is used', 'Où on l\'utilise')}</h3><p>${esc(tx(P.uses))}</p>
         <div class="cp-sheet-act">${exs.map((x) => `<button type="button" class="btn ghost" data-ex="${x.id}">${L('Exercise', 'Exercice')} : ${esc(tx(x.n))}</button>`).join('')}
           <button type="button" class="btn" data-add="${P.id}">${L('Put it on the free bench', 'Le poser sur le banc libre')}</button></div>`;
-      drawPart(box.querySelector('svg'), P, 0, 0, '');
+      const fs = box.querySelector('svg'); el('rect', { x: -46, y: -46, width: gm.w + 92, height: gm.h + 96, class: 'cp-bg', rx: 10 }, fs); drawPart(fs, P, 0, 0, '');
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
       box.scrollTop = 0;
     }
@@ -201,26 +201,30 @@
         parts.push({ iid: pid + n, pid, x, y }); save(); render();
       }
       const partOf = (iid) => parts.find((p) => p.iid === iid);
-      const pinXY = (key) => { const i = key.indexOf('.'), p = partOf(key.slice(0, i)); if (!p) return null; const P = D.byId[p.pid], q = P.pins.find((o) => o.id === key.slice(i + 1)); if (!q) return null; const [x, y] = pinPos(P, q); return [p.x + x, p.y + y, q.side, q]; };
-      const curve = (a, b) => { const d = Math.max(40, Math.abs(b[0] - a[0]) * 0.45); const ax = a[0] + (a[2] === 'l' ? -d : d), bx = b[0] + (b[2] === 'l' ? -d : d); return `M${a[0]},${a[1]} C${ax},${a[1]} ${bx},${b[1]} ${b[0]},${b[1]}`; };
+      const pinXY = (key) => { const i = key.indexOf('.'), p = partOf(key.slice(0, i)); if (!p) return null; const P = D.byId[p.pid], q = P.pins.find((o) => o.id === key.slice(i + 1)); if (!q) return null; const [x, y, d] = pinPos(P, q); return [p.x + x, p.y + y, d, q]; };
+      const DIRV = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
+      const curve = (a, b) => { const d = Math.min(110, Math.max(45, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35)), da = DIRV[a[2]] || [1, 0], db = DIRV[b[2]] || [1, 0]; return `M${a[0]},${a[1]} C${a[0] + da[0] * d},${a[1] + da[1] * d} ${b[0] + db[0] * d},${b[1] + db[1] * d} ${b[0]},${b[1]}`; };
 
       function render() {
         result = W.check({ parts: parts.map((p) => ({ iid: p.iid, pid: p.pid })), wires }, D);
         svg.innerHTML = '';
         let wMax = 1100, hMax = 560;
-        parts.forEach((p) => { const gm = geom(D.byId[p.pid]); wMax = Math.max(wMax, p.x + PW + 50); hMax = Math.max(hMax, p.y + gm.h + 30); });
-        svg.setAttribute('viewBox', `-30 -10 ${wMax + 30} ${hMax + 10}`);
-        el('rect', { x: -30, y: -10, width: wMax + 30, height: hMax + 10, class: 'cp-bg' }, svg);
-        const wl = el('g', { class: 'cp-wires' });
-        parts.forEach((p) => drawPart(svg, D.byId[p.pid], p.x, p.y, p.iid, !ex));
-        svg.appendChild(wl);
+        parts.forEach((p) => { const gm = geom(D.byId[p.pid]); wMax = Math.max(wMax, p.x + gm.w + 60); hMax = Math.max(hMax, p.y + gm.h + 60); });
+        svg.setAttribute('viewBox', `-80 -40 ${wMax + 80} ${hMax + 40}`);
+        el('rect', { x: -80, y: -40, width: wMax + 80, height: hMax + 40, class: 'cp-bg' }, svg);
+        const wl = el('g', { class: 'cp-wires' }), pl = el('g', { class: 'cp-pins' });
+        parts.forEach((p) => drawPart(svg, D.byId[p.pid], p.x, p.y, p.iid, !ex, pl));
+        svg.appendChild(wl); svg.appendChild(pl);
         const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
         wires.forEach((w, i) => {
           const a = pinXY(w[0]), b = pinXY(w[1]); if (!a || !b) return;
           const fam = wireFam(a[3], b[3]), path = curve(a, b);
           const g = el('g', { class: 'cp-wire' + (bad.has(w[0]) || bad.has(w[1]) ? ' bad' : ''), 'data-w': i }, wl);
           el('path', { d: path, class: 'cp-whit' }, g);
+          el('path', { d: path, class: 'cp-wshadow' + (fam === 'mains' ? ' mains' : '') }, g);
           el('path', { d: path, class: 'cp-wline' + (fam === 'air' ? ' air' : '') + (fam === 'mains' ? ' mains' : ''), stroke: KCOL[fam] }, g);
+          el('path', { d: path, class: 'cp-wshine' }, g);
+          [a, b].forEach((e) => { if (!['air', 'mains'].includes(fam)) el('circle', { cx: e[0], cy: e[1], r: 4.2, class: 'cp-wend', fill: KCOL[fam] }, g); });
           el('title', {}, g).textContent = `${w[0]} ↔ ${w[1]} — ${L('tap to remove', 'touchez pour enlever')}`;
         });
         svg.querySelectorAll('.cp-pin').forEach((c) => { const k = c.getAttribute('data-pin'); if (result.wiredPins.has(k)) c.classList.add('on'); if (bad.has(k)) c.classList.add('bad'); if (pending === k) c.classList.add('sel'); });
@@ -271,7 +275,7 @@
       });
       svg.addEventListener('pointermove', (e) => {
         if (temp && downPin) { const a = pinXY(downPin), q = pt(e); temp.setAttribute('d', `M${a[0]},${a[1]} L${q.x},${q.y}`); moved = true; }
-        else if (drag) { const q = pt(e); drag.p.x = Math.max(0, q.x - drag.dx); drag.p.y = Math.max(0, q.y - drag.dy); moved = true; const g = [...svg.querySelectorAll('.cp-part')][parts.indexOf(drag.p)]; if (g) g.setAttribute('transform', `translate(${drag.p.x},${drag.p.y})`); redrawWires(); }
+        else if (drag) { const q = pt(e); drag.p.x = Math.max(0, q.x - drag.dx); drag.p.y = Math.max(0, q.y - drag.dy); moved = true; const i = parts.indexOf(drag.p); [svg.querySelectorAll('.cp-part')[i], svg.querySelectorAll('.cp-pg')[i]].forEach((g) => { if (g) g.setAttribute('transform', `translate(${drag.p.x},${drag.p.y})`); }); redrawWires(); }
       });
       svg.addEventListener('pointerup', (e) => {
         if (temp) {

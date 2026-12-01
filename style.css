@@ -2270,6 +2270,8 @@ body.compare { --cmpw: 1120px; }
 .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.7rem; }
 .cp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; text-align: left; min-height: 0; padding: 0.85rem 0.95rem 0.8rem; border-radius: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-top: 4px solid var(--c); cursor: pointer; font: inherit; transition: transform 0.12s, border-color 0.12s; }
 .cp-card:hover { transform: translateY(-2px); border-color: var(--c); background: var(--surface); }
+.cp-thumb { display: block; width: calc(100% + 1.9rem); height: 150px; margin: -0.85rem -0.95rem 0.5rem; background: #2c6150; background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); background-size: 18px 18px; border-radius: 8px 8px 0 0; }
+.cp-card { overflow: hidden; }
 .cp-card strong { font-size: 1.02rem; line-height: 1.25; } .cp-tag { color: var(--muted); font-size: 0.85rem; }
 .cp-cat { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c, var(--accent)); font-weight: 600; }
 .cp-meta { display: flex; gap: 0.8rem; margin-top: auto; padding-top: 0.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
@@ -2286,21 +2288,23 @@ body.compare { --cmpw: 1120px; }
 .cp-lead { font-size: 1.02rem; margin: 1rem 0; }
 .cp-sheet h3 { margin: 1.2rem 0 0.4rem; font-size: 1.1rem; }
 .cp-sheet-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
-.cp-fig { margin: 0; padding: 0.6rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); } .cp-fig svg { width: 100%; height: auto; max-height: 440px; display: block; } .cp-fig figcaption { font-size: 0.78rem; color: var(--muted); text-align: center; }
+.cp-fig { margin: 0; padding: 0; overflow: hidden; border-radius: 12px; background: #2c6150; border: 1px solid var(--border); } .cp-fig svg { width: 100%; height: auto; max-height: 440px; display: block; } .cp-fig figcaption { padding: 0.35rem; font-size: 0.78rem; color: #d7e6df; text-align: center; }
 .cp-specs { width: 100%; border-collapse: collapse; font-size: 0.9rem; } .cp-specs th, .cp-specs td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; } .cp-specs th { color: var(--muted); font-weight: 500; width: 40%; } .cp-specs small { color: var(--muted); }
 .cp-pinlist ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.25rem 1rem; font-size: 0.86rem; color: var(--muted); }
 .cp-pinlist b { display: inline-block; min-width: 3.6rem; margin-right: 0.3rem; padding: 0.05rem 0.4rem; border-radius: 6px; font-family: var(--mono); font-size: 0.78rem; color: #fff; background: var(--c); text-align: center; }
 .cp-how li::marker { color: var(--good); } .cp-bad li::marker { color: var(--bad); } .cp-how, .cp-bad { padding-left: 1.2rem; } .cp-how li, .cp-bad li { margin: 0.25rem 0; }
 .cp-sheet-act { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.2rem; } .cp-sheet-act .btn { min-height: 0; padding: 0.55rem 1rem; font-size: 0.9rem; cursor: pointer; }
-/* the parts, drawn in SVG (sheet and bench) */
-.cp-body { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
-.cp-ptitle { fill: #fff; font: 600 12.5px var(--font); }
-.cp-plab { fill: var(--text); font: 11px var(--mono); }
-.cp-pin { stroke: var(--bg); stroke-width: 2; cursor: crosshair; transition: r 0.1s; }
-.cp-pin:hover, .cp-pin.sel { r: 9; stroke: var(--text); }
-.cp-pin.on { stroke: var(--text); } .cp-pin.bad { stroke: var(--bad); stroke-width: 3; }
-.cp-pin.hl { r: 11; stroke: var(--hl); stroke-width: 4; }
-.cp-del { fill: #fff; font: 700 18px var(--font); cursor: pointer; opacity: 0.85; } .cp-del:hover { opacity: 1; }
+/* the parts, drawn as they look (parts-art.js), on a green workbench mat */
+.ar-t { font-family: var(--mono); }
+.cp-cap { fill: #e8f0ea; font: 600 12px var(--font); paint-order: stroke; stroke: #1f4a3d; stroke-width: 3px; }
+.cp-pin { fill: transparent; stroke-width: 2.6; stroke-opacity: 0; cursor: crosshair; transition: stroke-opacity 0.12s; }
+.cp-pin:hover, .cp-pin.sel { stroke-opacity: 1; fill: rgba(255, 255, 255, 0.3); }
+.cp-pin.on { stroke-opacity: 0.95; }
+.cp-pin.bad { stroke: var(--bad) !important; stroke-opacity: 1; stroke-width: 3.5; }
+.cp-pin.hl { stroke: #ffd60a !important; stroke-opacity: 1; stroke-width: 5; r: 13; }
+.cp-pin.sel { stroke: #ffd60a !important; stroke-width: 3.5; }
+.cp-del { cursor: pointer; } .cp-del circle { fill: #e5484d; stroke: #fff; stroke-width: 2; } .cp-del path { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+.cp-del:hover circle { fill: #c62a31; }
 /* the bench */
 .cp-bhead { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: end; justify-content: space-between; }
 .cp-exsel { display: grid; gap: 0.25rem; flex: 1 1 280px; min-width: 0; max-width: 560px; font-size: 0.82rem; color: var(--muted); }
@@ -2311,16 +2315,20 @@ body.compare { --cmpw: 1120px; }
 .cp-lv { display: inline-block; margin-right: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-family: var(--mono); font-size: 0.72rem; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .cp-add { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 0 0 0.8rem; } .cp-add label { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--muted); } .cp-add[hidden] { display: none; }
 .cp-bmain { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0.9rem; align-items: start; }
-.cp-boardwrap { min-width: 0; border-radius: 14px; border: 1px solid var(--border); overflow: auto; background: var(--bg-2); }
+.cp-boardwrap { min-width: 0; border-radius: 14px; border: 1px solid var(--border); overflow: auto; background: #2c6150; }
 .cp-board { display: block; width: 100%; min-width: 760px; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-.cp-bg { fill: var(--bg-2); }
+.cp-bg { fill: #2c6150; }
+.cp-board { background: #2c6150; background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); background-size: 24px 24px; }
 .cp-part { cursor: grab; } .cp-part.drag { cursor: grabbing; opacity: 0.9; }
 .cp-page p, .cp-page li, .cp-sheet p, .cp-sheet li { max-width: none; }
-.cp-hint { margin: 0; padding: 0.5rem 0.8rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); }
+.cp-hint { margin: 0; padding: 0.5rem 0.8rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); position: sticky; left: 0; }
 .cp-wire { cursor: pointer; } .cp-whit { fill: none; stroke: transparent; stroke-width: 14; }
-.cp-wline { fill: none; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
-.cp-wline.air { stroke-dasharray: 8 5; stroke-width: 4; } .cp-wline.mains { stroke-width: 5; }
-.cp-wire:hover .cp-wline { stroke-width: 5; opacity: 0.75; }
+.cp-wshadow { fill: none; stroke: rgba(0, 0, 0, 0.45); stroke-width: 7; stroke-linecap: round; transform: translate(1.5px, 2.5px); } .cp-wshadow.mains { stroke-width: 9; }
+.cp-wline { fill: none; stroke-width: 4.6; stroke-linecap: round; }
+.cp-wshine { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.3; stroke-linecap: round; transform: translate(-0.8px, -1px); pointer-events: none; }
+.cp-wend { stroke: #111; stroke-width: 1.5; }
+.cp-wline.air { stroke-width: 5.5; stroke-opacity: 0.85; } .cp-wline.mains { stroke-width: 6.5; }
+.cp-wire:hover .cp-wline { stroke-width: 6.5; } .cp-wire:hover .cp-wshadow { stroke: rgba(255, 214, 10, 0.55); stroke-width: 11; transform: none; }
 .cp-wire.bad .cp-wline { animation: cp-blink 1s ease-in-out infinite; }
 @keyframes cp-blink { 50% { opacity: 0.35; } }
 .cp-temp { fill: none; stroke: var(--hl); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
