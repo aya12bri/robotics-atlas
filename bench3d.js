@@ -77,22 +77,49 @@ const R3 = {
   cyl: { h: 44, col: '#a9b0b7', bb: [20, 30, 196, 48], metal: 1, x3: [['box', 216, 48, 92, 12, 12, '#dfe3e7', { z0: 16, metal: 1 }], ['box', 300, 42, 18, 24, 26, '#8f969d', { z0: 9, metal: 1 }]] }
 };
 
+// ------------------------------------------------------------------ the table under the parts: four surfaces to choose from
+// ink: the colour of what is written on the table (lead names, name tags); halo: the outline around it
+const SURF = {
+  studio: { bg: '#e9edf2', ink: '#2b3138', halo: '#ffffff', hemi: ['#ffffff', '#b9c3cd', 1.25], sun: 1.55, tile: 1.28, rough: 0.9,
+    draw(x) { x.fillStyle = '#f6f7f9'; x.fillRect(0, 0, 512, 512); grid(x, 64, 'rgba(70,90,110,0.16)', 2); grid(x, 16, 'rgba(70,90,110,0.07)', 1); } },
+  wood: { bg: '#241a12', ink: '#fff6ea', halo: '#4a2f17', hemi: ['#fff1de', '#3a2a1c', 0.95], sun: 1.9, tile: 3.2, rough: 0.7,
+    draw(x) {
+      const cols = ['#b98552', '#a8743f', '#c39060', '#ae7b47'];
+      for (let p = 0; p < 4; p++) {
+        const y0 = p * 128; x.fillStyle = cols[p]; x.fillRect(0, y0, 512, 128);
+        for (let i = 0; i < 46; i++) {                                    // the grain: long wavy lines, darker and lighter
+          const yy = y0 + 4 + Math.random() * 120, a = 2 + Math.random() * 5, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
+          x.strokeStyle = Math.random() < 0.7 ? `rgba(80,45,15,${0.08 + Math.random() * 0.14})` : `rgba(255,225,180,${0.06 + Math.random() * 0.08})`; x.lineWidth = 0.6 + Math.random() * 1.6;
+          x.beginPath(); for (let xx = 0; xx <= 512; xx += 8) { const v = yy + Math.sin(xx * f * 6.28 + ph) * a; if (xx) x.lineTo(xx, v); else x.moveTo(xx, v); } x.stroke();
+        }
+        x.fillStyle = 'rgba(40,22,8,0.55)'; x.fillRect(0, y0, 512, 2);   // the joint between two planks
+      }
+    } },
+  esd: { bg: '#18202a', ink: '#e8eef5', halo: '#22303e', hemi: ['#eef4ff', '#1e2834', 0.95], sun: 1.85, tile: 1.28, rough: 0.85,
+    draw(x) { x.fillStyle = '#3a5068'; x.fillRect(0, 0, 512, 512); grid(x, 64, 'rgba(255,255,255,0.13)', 1.5); for (let i = 8; i < 512; i += 16) for (let j = 8; j < 512; j += 16) { x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(i, j, 2, 2); } } },
+  green: { bg: '#15211d', ink: '#e8f0ea', halo: '#1f4a3d', hemi: ['#eef6ff', '#1d2a24', 0.9], sun: 1.9, tile: 1.28, rough: 0.95,
+    draw(x) { x.fillStyle = '#2c6150'; x.fillRect(0, 0, 512, 512); grid(x, 64, 'rgba(255,255,255,0.10)', 2); grid(x, 16, 'rgba(255,255,255,0.05)', 1); } }
+};
+function grid(x, step, col, w) { x.strokeStyle = col; x.lineWidth = w; for (let i = 0; i <= 512; i += step) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); } }
+let surf = SURF.studio;
+
 // ------------------------------------------------------------------ textures: the drawing of each part, rendered once
 const texCache = new Map();
 function artTexture(P, label, onReady) {
-  if (texCache.has(P.id)) return texCache.get(P.id);
+  const ck = P.id + '|' + surf.ink;
+  if (texCache.has(ck)) return texCache.get(ck);
   const g = AR.geom(P), vx = -MARGIN, vy = -MARGIN, vw = g.w + 2 * MARGIN, vh = g.h + 2 * MARGIN + 26;
   const k = Math.min(3, 2048 / Math.max(vw, vh));
   const canvas = document.createElement('canvas'); canvas.width = Math.round(vw * k); canvas.height = Math.round(vh * k);
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const name = String(Array.isArray(P.n) ? P.n[(window.RA && RA.lang === 'fr') ? 1 : 0] : P.n).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="${vx} ${vy} ${vw} ${vh}"><style>text{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}</style>`
-    + AR.svg(P, label) + `<text x="${g.w / 2}" y="${g.h + 24}" font-size="13" font-weight="700" text-anchor="middle" fill="#eef5f0" stroke="#1f4a3d" stroke-width="3" paint-order="stroke" style="font-family:'IBM Plex Sans',system-ui,sans-serif">${name}</text></svg>`;
+    + AR.svg(P, label).replace(/#e8f0ea/g, surf.ink) + `<text x="${g.w / 2}" y="${g.h + 24}" font-size="13" font-weight="700" text-anchor="middle" fill="${surf.ink}" stroke="${surf.halo}" stroke-width="3" paint-order="stroke" style="font-family:'IBM Plex Sans',system-ui,sans-serif">${name}</text></svg>`;
   const img = new Image();
   img.onload = () => { const c = canvas.getContext('2d'); c.drawImage(img, 0, 0, canvas.width, canvas.height); tex.needsUpdate = true; onReady(); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   const t = { tex, vx, vy, vw, vh };
-  texCache.set(P.id, t); return t;
+  texCache.set(ck, t); return t;
 }
 // a flat shape lying on the bench, its UVs taken from the drawing so it shows exactly that part of it
 function decal(shape, T, y, mat) {
@@ -133,24 +160,18 @@ function mount(el, a) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color('#15211d');
-  scene.fog = new THREE.Fog('#15211d', 30, 60);
+  scene.background = new THREE.Color(); scene.fog = new THREE.Fog('#000', 26, 62);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
-  scene.add(new THREE.HemisphereLight('#eef6ff', '#1d2a24', 0.9));
+  const hemi = new THREE.HemisphereLight(); scene.add(hemi); scene.userData.hemi = hemi;
   const sun = new THREE.DirectionalLight('#fff4e2', 1.9); sun.position.set(-6, 14, 8); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
   scene.add(sun); scene.add(sun.target); scene.userData.sun = sun;
-  // the workbench mat: green, with a 1 cm grid and a slightly lighter border
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#2c6150'; x.fillRect(0, 0, 512, 512); x.strokeStyle = 'rgba(255,255,255,0.10)'; x.lineWidth = 2;
-  for (let i = 0; i <= 512; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
-  x.strokeStyle = 'rgba(255,255,255,0.05)'; x.lineWidth = 1;
-  for (let i = 0; i <= 512; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
-  const gt = new THREE.CanvasTexture(c); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8;
-  mat3 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: gt, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }));
+  // the table: its surface is painted by setSurface
+  mat3 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }));
   mat3.rotation.x = -Math.PI / 2; mat3.receiveShadow = true; scene.add(mat3);
+  setSurface(a.surface || 'studio', true);
   root = new THREE.Group(); scene.add(root);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.12; controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 2; controls.maxDistance = 40;
@@ -164,6 +185,17 @@ function mount(el, a) {
   (function loop() { requestAnimationFrame(loop); if (controls.update() || need) { need = false; renderer.render(scene, camera); } })();
 }
 function render() { need = true; }
+function setSurface(name, quiet) {
+  surf = SURF[name] || SURF.studio;
+  const c = document.createElement('canvas'); c.width = c.height = 512; surf.draw(c.getContext('2d'));
+  const gt = new THREE.CanvasTexture(c); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8;
+  if (mat3.material.map) mat3.material.map.dispose();
+  mat3.material.map = gt; mat3.material.roughness = surf.rough; mat3.material.needsUpdate = true;
+  scene.background.set(surf.bg); scene.fog.color.set(surf.bg);
+  const hm = scene.userData.hemi; hm.color.set(surf.hemi[0]); hm.groundColor.set(surf.hemi[1]); hm.intensity = surf.hemi[2];
+  scene.userData.sun.intensity = surf.sun;
+  if (!quiet && state) update(state);
+}
 function resize() {
   const w = host.clientWidth || 800, h = host.clientHeight || 500;
   renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
@@ -278,13 +310,13 @@ function update(st) {
   // the mat under everything, the shadow camera on the bench, and a first view that shows it all
   const cx = (minX + maxX) / 2 * S, cz = (minY + maxY) / 2 * S, sw = (maxX - minX) * S + 3, sd = (maxY - minY) * S + 3;
   mat3.scale.set(sw + 40, sd + 40, 1);   // a big mat: its edge stays out of sight mat3.position.set(cx, 0, cz);
-  mat3.material.map.repeat.set(mat3.scale.x / 1.28, mat3.scale.y / 1.28);
+  mat3.material.map.repeat.set(mat3.scale.x / surf.tile, mat3.scale.y / surf.tile);
   const sun = scene.userData.sun; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 6, 14, cz + 8);
   const half = Math.max(sw, sd) / 2 + 1; Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half }); sun.shadow.camera.updateProjectionMatrix();
   const frameKey = st.frameKey || '';
   if (frameKey !== framed) {
     framed = frameKey;
-    const span = Math.max(sw - 1.2, (sd - 1.5) * 1.3) * Math.max(1, 1.45 / camera.aspect);   // a tall phone screen needs the camera further back
+    const span = Math.max((sw - 3) * 0.92, (sd - 3) * 1.3) * Math.max(1, 1.45 / camera.aspect);   // the parts fill the view; a tall phone screen needs the camera further back
     controls.target.set(cx, 0, cz + 0.4);
     camera.position.set(cx, span * 0.78, cz + span * 0.66);
     camera.lookAt(cx, 0, cz); controls.update();
@@ -361,5 +393,5 @@ function screenOf(key) {
   const v = p.pos.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
   return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
 }
-window.RA_B3 = { mount, update, highlight, screenOf };
+window.RA_B3 = { mount, update, highlight, screenOf, setSurface, SURFACES: Object.keys(SURF) };
 window.dispatchEvent(new Event('ra-b3-ready'));
