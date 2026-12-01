@@ -25,7 +25,7 @@ const mk = (key, f) => { if (!mats.has(key)) mats.set(key, f()); return mats.get
 const M = {
   plastic: (c, r = 0.5) => mk('p' + c + r, () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.02, envMapIntensity: 0.45 })),
   gloss: (c) => mk('g' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.32, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 0.6 })),
-  metal: (c = '#c7ccd2', r = 0.28) => mk('m' + c + r, () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.92, envMapIntensity: 1.1 })),
+  metal: (c = '#c7ccd2', r = 0.28) => mk('m' + c + r, () => new THREE.MeshStandardMaterial({ color: shade(c, 0.86), roughness: Math.max(r, 0.32), metalness: 0.85, envMapIntensity: 0.75 })),
   gold: () => mk('gold', () => new THREE.MeshStandardMaterial({ color: '#e2b84f', roughness: 0.25, metalness: 1, envMapIntensity: 1.2 })),
   copper: () => mk('cu', () => new THREE.MeshStandardMaterial({ color: '#d0874f', roughness: 0.3, metalness: 1, envMapIntensity: 1.1 })),
   rubber: (c) => mk('r' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.82, metalness: 0, envMapIntensity: 0.25 })),
@@ -66,7 +66,7 @@ function decal(g, T, x, y, w, d, z, m) {
   for (let i = 0; i < pos.count; i++) { const px = pos.getX(i) / S + x + w / 2, py = pos.getZ(i) / S + y + d / 2; uv.setXY(i, (px - T.vx) / T.vw, 1 - (py - T.vy) / T.vh); }
   const o = new THREE.Mesh(geo, m); o.position.copy(W(x + w / 2, z, y + d / 2)); o.receiveShadow = true; g.add(o); return o;
 }
-const topMat = (T) => mk('top' + T.tex.uuid, () => new THREE.MeshStandardMaterial({ map: T.tex, roughness: 0.45, metalness: 0.04, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: 0.4 }));
+const topMat = (T) => mk('top' + T.tex.uuid, () => new THREE.MeshStandardMaterial({ map: T.tex, roughness: 0.55, metalness: 0.0, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: 0.4 }));
 const floorMat = (T) => mk('flo' + T.tex.uuid, () => new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, alphaTest: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
 // a soft contact shadow under a part
 let blobTex = null;
@@ -134,11 +134,11 @@ function board(col, feats, o = {}) {
 // a DIN-rail module: the rail, a housing lower at the terminal rows and higher in the middle (its front)
 function din(o = {}) {
   return (c) => {
-    const { w, h } = c.geo, lo = 46, hi = o.hi || 72, m = M.plastic(o.col || '#e6e8ea', 0.5);
+    const { w, h } = c.geo, lo = 46, hi = o.hi || 72, m = o.metal ? M.metal(o.col, 0.45) : M.plastic(o.col || '#c3c8cd', 0.48);
     box(c.g, -14, h / 2 - 17, w + 28, 34, 7, 0, M.metal('#b6bcc2', 0.35), 1);
     box(c.g, 0, 0, w, h, lo, 0, m, 5); decal(c.g, c.T, 0.5, 0.5, w - 1, h - 1, lo + 0.15, c.top);
     const pins = Object.values(c.geo.pins), tb = pins.some((p) => p.d === 't' || p.d === 'b'), lr = pins.some((p) => p.d === 'l' || p.d === 'r');
-    const ix = lr ? 30 : 8, iy = tb ? 32 : 8, hw = w - 2 * ix, hd = h - 2 * iy;
+    const ix = lr ? 30 : 8, iy = tb ? (o.band || 32) : 8, hw = w - 2 * ix, hd = h - 2 * iy;
     if (hw > 20 && hd > 20) { box(c.g, ix, iy, hw, hd, hi, 0, m, 6); decal(c.g, c.T, ix + 0.5, iy + 0.5, hw - 1, hd - 1, hi + 0.15, c.top); }
     (o.extra || []).forEach((f) => f(c));
     return { foot: [[0, 0, w, h, lo], [ix, iy, hw, hd, hi]], base: lo };
@@ -270,10 +270,10 @@ const MODELS = {
   },
   fuse(c) { box(c.g, 48, 10, 64, 40, 14, 0, M.plastic('#1d1e22', 0.5), 4); box(c.g, 62, 6, 36, 30, 22, 8, M.glass('#ff3b3b', 0.85), 2); decal(c.g, c.T, 62, 6, 36, 30, 30.2, c.top); return { foot: [[48, 6, 64, 44, 30]], exits: { IN: [48, 30, 7], OUT: [112, 30, 7] } }; },
   // ---------------- industrial
-  psu24: din({ hi: 70 }),
-  plc: din({ hi: 76, extra: [(c) => { box(c.g, 26, 60, 120, 56, 3, 76, M.plastic('#1f2a1f', 0.4), 2); decal(c.g, c.T, 27, 61, 118, 54, 79.2, c.top); }] }),
-  irelay: din({ hi: 56, extra: [(c) => { box(c.g, 28, 92, 84, 80, 34, 56, M.glass('#c9d6e4', 0.45), 4); box(c.g, 38, 102, 64, 56, 26, 58, M.plastic('#2a2b30', 0.5), 3); decal(c.g, c.T, 39, 103, 62, 54, 84.2, c.top); }] }),
-  contactor: din({ hi: 84 }),
+  psu24: din({ hi: 70, col: '#596067' }),
+  plc: din({ hi: 76, col: '#3b4046', band: 40, extra: [(c) => { box(c.g, 26, 60, 120, 56, 3, 76, M.plastic('#1f2a1f', 0.4), 2); decal(c.g, c.T, 27, 61, 118, 54, 79.2, c.top); }] }),
+  irelay: din({ hi: 56, col: '#5c636a', extra: [(c) => { box(c.g, 28, 92, 84, 80, 34, 56, M.glass('#c9d6e4', 0.45), 4); box(c.g, 38, 102, 64, 56, 26, 58, M.plastic('#2a2b30', 0.5), 3); decal(c.g, c.T, 39, 103, 62, 54, 84.2, c.top); }] }),
+  contactor: din({ hi: 84, col: '#5c636a' }),
   indpnp: (c) => prox(c, '#2f6fd6'), indnpn: (c) => prox(c, '#3a3c42'),
   photo(c) {
     tube(c.g, [W(100, 10, 50), W(80, 8, 50), W(60, 6, 50)], 4.5, M.rubber('#2a2b30'));
@@ -310,14 +310,14 @@ const MODELS = {
     return { foot: [[66, 6, 114, 56, 104], [30, 44, 236, 104, 104]], base: 104 };
   },
   air(c) {
-    const al = M.metal('#aab1b8', 0.35);
+    const al = M.metal('#8d959d', 0.4);
     box(c.g, 40, 34, 80, 52, 50, 0, al, 5); decal(c.g, c.T, 41, 35, 78, 50, 50.2, c.top);
     box(c.g, 10, 46, 30, 28, 40, 4, al, 3); box(c.g, 120, 50, 24, 20, 36, 6, al, 3);
     cyl(c.g, 80, 119, 24, 44, 0, M.glass('#cfe6f5', 0.5), 40); cyl(c.g, 80, 119, 21, 14, 0, M.glass('#8fbfe3', 0.6), 40); cyl(c.g, 80, 26, 22, 8, 50, M.metal('#e6e8ea', 0.3), 40); decal(c.g, c.T, 58, 4, 44, 44, 58.3, c.top);
     return { foot: [[10, 4, 134, 140, 58]], base: 0 };
   },
   valve(c) {
-    box(c.g, 100, 40, 120, 90, 44, 0, M.metal('#9aa3ab', 0.35), 4); decal(c.g, c.T, 101, 41, 118, 88, 44.2, c.top);
+    box(c.g, 100, 40, 120, 90, 44, 0, M.metal('#7d868f', 0.4), 4); decal(c.g, c.T, 101, 41, 118, 88, 44.2, c.top);
     box(c.g, 30, 30, 72, 76, 66, 0, M.plastic('#1d1e22', 0.5), 6); box(c.g, 40, 40, 52, 56, 18, 66, M.plastic('#5b6472', 0.45), 4); decal(c.g, c.T, 31, 31, 70, 74, 84.3, c.top);
     cyl(c.g, 84, 92, 5, 6, 66, M.plastic('#f2c01a'));
     return { foot: [[100, 40, 120, 90, 44], [30, 30, 72, 76, 84]], base: 0 };
@@ -365,7 +365,7 @@ function mount(el, a) {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
   host.appendChild(renderer.domElement);
   scene = new THREE.Scene();
@@ -373,11 +373,11 @@ function mount(el, a) {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.03).texture;
   camera = new THREE.PerspectiveCamera(30, 1, 0.05, 300);
   // studio light: a warm key with soft shadows, a cool fill, a rim from behind, and the sky
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8c96a0', 0.55));
-  const key = new THREE.DirectionalLight('#fff3e0', 2.1); key.castShadow = true;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#7c8690', 0.42));
+  const key = new THREE.DirectionalLight('#fff3e0', 1.55); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.blurSamples = 20; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.015;
   Object.assign(key.shadow.camera, { near: 1, far: 50 });
-  const fill = new THREE.DirectionalLight('#dbe8ff', 0.55), rim = new THREE.DirectionalLight('#ffffff', 0.7);
+  const fill = new THREE.DirectionalLight('#dbe8ff', 0.45), rim = new THREE.DirectionalLight('#ffffff', 0.6);
   scene.add(key, key.target, fill, fill.target, rim, rim.target); scene.userData.lights = { key, fill, rim };
   floor = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMapIntensity: 0.2 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.045; floor.receiveShadow = true; scene.add(floor);
