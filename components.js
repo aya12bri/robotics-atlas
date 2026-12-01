@@ -166,7 +166,7 @@
       let ex = null, parts = [], wires = [], pending = null, drag = null, result = null, hist = [];
       B.innerHTML = `<div class="cp-bhead">
           <label class="cp-exsel"><span>${L('Exercise', 'Exercice')}</span><select></select></label>
-          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio (light)', 'Studio (clair)')}</option><option value="wood">${L('Wooden workbench', 'Établi en bois')}</option><option value="esd">${L('Anti-static mat', 'Tapis antistatique')}</option><option value="green">${L('Green cutting mat', 'Tapis de découpe vert')}</option></select></label><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
+          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio: grey cutting mat', 'Studio : tapis gris')}</option><option value="wood">${L('Wooden bench: green mat', 'Établi en bois : tapis vert')}</option><option value="esd">${L('Lab: anti-static mat', 'Labo : tapis antistatique')}</option><option value="clean">${L('White, no mat', 'Blanc, sans tapis')}</option></select></label><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
         </div>
         <div class="cp-brief"></div>
         <div class="cp-add" hidden><label><span>${L('Add a part', 'Ajouter une pièce')}</span><select></select></label><button type="button" class="btn" data-act="add">${L('Add', 'Ajouter')}</button></div>
@@ -185,7 +185,7 @@
       if (!webgl) view = '2d';
       let mounted = false;
       let surface = (() => { try { return localStorage.getItem('ra-comp-surf'); } catch (e) { return null; } })() || 'studio';
-      const surfSel = B.querySelector('.cp-surf select'); surfSel.value = surface;
+      const surfSel = B.querySelector('.cp-surf select'); if (!['studio', 'wood', 'esd', 'clean'].includes(surface)) surface = 'studio'; surfSel.value = surface;
       surfSel.addEventListener('change', () => { surface = surfSel.value; try { localStorage.setItem('ra-comp-surf', surface); } catch (e) { /* */ } if (mounted) window.RA_B3.setSurface(surface); });
       const api3 = {
         connect: (a, b) => { connect(a, b); pending = null; render(); },
@@ -229,7 +229,7 @@
         if (view === '3d' && window.RA_B3) {
           const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
           svg.setAttribute('hidden', ''); b3.hidden = false; hint.textContent = HINT3;
-          if (!mounted) { window.RA_B3.mount(b3, Object.assign({ surface }, api3)); mounted = true; }
+          if (!mounted) { window.RA_B3.mount(b3, Object.assign({ surface, labels: { '34': '3/4', top: L('Top', 'Dessus'), front: L('Front', 'Face'), fit: L('Re-centre', 'Recentrer') } }, api3)); mounted = true; }
           window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
             colorOf: (q) => pinColor(q), wireColor: (a, b) => KCOL[wireFam(a, b)] });
           renderChecks(); return;

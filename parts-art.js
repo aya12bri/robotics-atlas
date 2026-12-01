@@ -273,5 +273,13 @@
     Object.keys(g.pins).forEach((id) => { s += pinArt(g, id, label(id)); });
     return s;
   }
-  G.RA_ART = { geom, svg };
+  // only what is written on the table around the part: the pin names and the texts printed on the mat (for the 3D bench,
+  // where the part itself is a real object and its drawing goes on its top)
+  function svgLabels(Pt, label) {
+    const g = geom(Pt), texts = (m) => (m.match(/<text[\s\S]*?<\/text>/g) || []);
+    let s = texts(g.A.body(g.A.w, g.A.h)).filter((t) => t.includes('ar-mat')).join('');
+    Object.keys(g.pins).forEach((id) => { s += texts(pinArt(g, id, label(id))).join(''); });
+    return s;
+  }
+  G.RA_ART = { geom, svg, svgLabels };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2317,7 +2317,10 @@ body.compare { --cmpw: 1120px; }
 .cp-bmain { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0.9rem; align-items: start; }
 .cp-boardwrap { min-width: 0; border-radius: 14px; border: 1px solid var(--border); overflow: auto; background: #2c6150; }
 .cp-board { display: block; width: 100%; min-width: 760px; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-.cp-b3 { position: relative; height: clamp(440px, 68vh, 720px); background: #15211d; } .cp-b3[hidden] { display: none; } .cp-b3 canvas { display: block; }
+.cp-b3 { position: relative; height: clamp(460px, 72vh, 760px); background: #e6eaef; }
+.cp-b3ui { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); }
+.cp-b3ui button { min-height: 0; padding: 0.32rem 0.75rem; border: 0; border-radius: 999px; background: none; color: #22272c; font: 600 0.8rem var(--font); cursor: pointer; }
+.cp-b3ui button:hover { background: rgba(0, 0, 0, 0.06); } .cp-b3ui button[aria-pressed='true'] { background: #22272c; color: #fff; } .cp-b3[hidden] { display: none; } .cp-b3 canvas { display: block; }
 .cp-board[hidden] { display: none; }
 .cp-surf select { padding: 0.42rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; } .cp-surf[hidden] { display: none; }
 .cp-view { margin-right: 0.3rem; } .cp-view button { padding: 0.35rem 0.85rem; font-family: var(--mono); } .cp-view button:disabled { opacity: 0.4; cursor: not-allowed; }
