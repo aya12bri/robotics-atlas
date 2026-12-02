@@ -398,7 +398,9 @@ function mount(el, a) {
   host.appendChild(ui);
   setSurface(a.surface || 'studio', true);
   new ResizeObserver(resize).observe(host); resize();
-  (function loop() { requestAnimationFrame(loop); const moving = tween(); if (controls.update() || need || moving) { need = false; renderer.render(scene, camera); } })();
+  sparks.init();
+  (function loop(t) { requestAnimationFrame(loop); if (!host.offsetParent) return;                               // hidden (2D view): nothing to draw
+    const moving = tween(), sp = sparks.step(t || 0); if (controls.update() || need || moving || sp) { need = false; renderer.render(scene, camera); } })(0);
 }
 function render() { need = true; }
 function resize() { const w = host.clientWidth || 800, h = host.clientHeight || 500; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); render(); }
@@ -540,6 +542,7 @@ function update(st) {
     });
   });
   lastPins = pinWorld;
+  sparks.sites(st.bad, pinWorld);
   // the jumper wires: a plug at each end, a cable that rises from it, passes over the parts and comes down on the other side
   st.wires.forEach((w, i) => {
     const A = pinWorld[w[0]], B = pinWorld[w[1]]; if (!A || !B) return;
@@ -663,5 +666,77 @@ function screenOf(key) {
   const v = p.A.hit.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
   return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
 }
+// ------------------------------------------------------------------ sparks: a wrong connection crackles
+// When a pin becomes wrong (a short circuit, 5 V on a 3.3 V pin...), a burst of sparks jumps from it with a flash of light;
+// as long as it stays wrong, it crackles now and then. Each spark is a short glowing streak that falls, bounces on the
+// table and cools from white to orange to red. Nothing moves for visitors who ask for reduced motion: the red ring stays.
+const sparks = (() => {
+  const N = 700, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N);
+  let glow, lines, heads, lpos, lcol, hpos, hcol, light, glowTex, sitesNow = [], prev = new Set(), next = new Map(), last = 0, alive = 0, flash = 0;
+  function tex() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
+    const g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,220,140,0.9)'); g.addColorStop(1, 'rgba(255,120,20,0)');
+    k.fillStyle = g; k.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  }
+  function init() {
+    glowTex = tex();
+    lpos = new Float32Array(N * 6); lcol = new Float32Array(N * 6); hpos = new Float32Array(N * 3); hcol = new Float32Array(N * 3);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3)); lg.setAttribute('color', new THREE.BufferAttribute(lcol, 3));
+    lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hpos, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
+    heads = new THREE.Points(hg, new THREE.PointsMaterial({ size: 0.15, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    lines.frustumCulled = heads.frustumCulled = false; lines.renderOrder = heads.renderOrder = 20;
+    light = new THREE.PointLight('#ffb347', 0, 3.5, 2);
+    glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffd27a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0 }));
+    glow.renderOrder = 21; scene.add(lines, heads, light, glow);
+  }
+  function burst(p, n, power) {
+    for (let k = 0, i = 0; k < n && i < N; i++) {
+      if (life[i] > 0) continue;
+      const a = Math.random() * Math.PI * 2, up = 0.35 + Math.random() * 0.9, sp = power * (0.55 + Math.random() * 0.9);
+      pos[i * 3] = p.x; pos[i * 3 + 1] = p.y + 0.02; pos[i * 3 + 2] = p.z;
+      vel[i * 3] = Math.cos(a) * sp * (1 - up * 0.4); vel[i * 3 + 1] = sp * up * 1.3; vel[i * 3 + 2] = Math.sin(a) * sp * (1 - up * 0.4);
+      max[i] = life[i] = 0.35 + Math.random() * 0.75; k++;
+    }
+    light.position.copy(p).add(V(0, 0.15, 0)); glow.position.copy(p).add(V(0, 0.05, 0)); flash = Math.max(flash, power * 1.6); alive = 1;
+  }
+  // the wrong pins of the bench: a big burst for the new ones, crackles for the others
+  function sites(bad, pins) {
+    if (!lines) return;
+    sitesNow = [...bad].filter((k) => pins[k]).map((k) => ({ k, p: pins[k].A.hit.clone() }));
+    const now = performance.now();
+    sitesNow.forEach(({ k, p }) => { if (!prev.has(k)) { if (!still) burst(p, 110, 3.2); next.set(k, now + 700 + Math.random() * 900); } });
+    prev = new Set(sitesNow.map((s) => s.k));
+    [...next.keys()].forEach((k) => { if (!prev.has(k)) next.delete(k); });
+  }
+  function step(t) {
+    if (!lines || still) return false;
+    const now = performance.now(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
+    sitesNow.forEach(({ k, p }) => { if (now > (next.get(k) || 0)) { burst(p, 18 + (Math.random() * 22 | 0), 1.8 + Math.random() * 0.9); next.set(k, now + 500 + Math.random() * 1500); } });
+    if (!alive && flash <= 0) { if (light.intensity) { light.intensity = 0; glow.material.opacity = 0; return true; } return false; }
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (life[i] <= 0) { lpos.fill(0, i * 6, i * 6 + 6); hpos.fill(0, i * 3, i * 3 + 3); lcol.fill(0, i * 6, i * 6 + 6); hcol.fill(0, i * 3, i * 3 + 3); continue; }
+      n++; life[i] -= dt;
+      vel[i * 3 + 1] -= 5.5 * dt; const drag = 1 - 1.6 * dt; vel[i * 3] *= drag; vel[i * 3 + 2] *= drag;
+      pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+      if (pos[i * 3 + 1] < 0.004) { pos[i * 3 + 1] = 0.004; vel[i * 3 + 1] *= -0.35; vel[i * 3] *= 0.6; vel[i * 3 + 2] *= 0.6; }
+      const f = Math.max(0, life[i] / max[i]);                     // 1 = just born (white hot) → 0 = dead (dark red)
+      const r = 1, g = Math.min(1, 0.25 + f * 0.95), b = Math.max(0, f * f * 0.9), a = Math.min(1, f * 1.6);
+      const tail = 0.05;                                           // the streak: from where it was a moment ago to where it is
+      lpos.set([pos[i * 3] - vel[i * 3] * tail, pos[i * 3 + 1] - vel[i * 3 + 1] * tail, pos[i * 3 + 2] - vel[i * 3 + 2] * tail, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], i * 6);
+      lcol.set([r * a * 0.5, g * a * 0.4, b * a * 0.3, r * a, g * a, b * a], i * 6);
+      hpos.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], i * 3); hcol.set([r * a, g * a, b * a], i * 3);
+    }
+    alive = n > 0;
+    flash = Math.max(0, flash - dt * 7); light.intensity = flash * 1.6 * (0.7 + Math.random() * 0.6);
+    const gs = 0.25 + flash * 0.22; glow.scale.set(gs, gs, 1); glow.material.opacity = Math.min(1, flash * 0.45);
+    lines.geometry.attributes.position.needsUpdate = lines.geometry.attributes.color.needsUpdate = true;
+    heads.geometry.attributes.position.needsUpdate = heads.geometry.attributes.color.needsUpdate = true;
+    return true;
+  }
+  return { init, sites, step };
+})();
 window.RA_B3 = { mount, update, highlight, screenOf, setSurface, setView, SURFACES: Object.keys(SURF) };
 window.dispatchEvent(new Event('ra-b3-ready'));

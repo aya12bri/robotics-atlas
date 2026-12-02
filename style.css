@@ -2338,6 +2338,12 @@ body.compare { --cmpw: 1120px; }
 .cp-wire:hover .cp-wline { stroke-width: 6.5; } .cp-wire:hover .cp-wshadow { stroke: rgba(255, 214, 10, 0.55); stroke-width: 11; transform: none; }
 .cp-wire.bad .cp-wline { animation: cp-blink 1s ease-in-out infinite; }
 @keyframes cp-blink { 50% { opacity: 0.35; } }
+.cp-sparks { pointer-events: none; }
+.cp-spark { stroke: #ffd36b; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 4px #ff8a1f); opacity: 0; stroke-dasharray: 14 60; animation: cp-spark 0.7s ease-out infinite; }
+.cp-flash { fill: #ffcf5a; opacity: 0; filter: blur(4px); animation: cp-flash 1.6s ease-out infinite; }
+@keyframes cp-spark { 0% { opacity: 1; stroke-dashoffset: 14; stroke: #fff8e0; } 60% { opacity: 1; stroke: #ffb02e; } 100% { opacity: 0; stroke-dashoffset: -46; stroke: #ff4a1c; } }
+@keyframes cp-flash { 0% { opacity: 1; } 30% { opacity: 0.1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cp-spark, .cp-flash { animation: none; opacity: 0; } }
 .cp-temp { fill: none; stroke: var(--hl); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
 .cp-checks { position: sticky; top: 5.4rem; max-height: calc(100vh - 7rem); overflow-y: auto; padding: 0.9rem 1rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: 0.9rem; }
 .cp-checks h3 { margin: 0.2rem 0 0.5rem; font-size: 1.02rem; } .cp-checks h3 + * { margin-top: 0; } .cp-checks h3 small { font-family: var(--mono); color: var(--muted); font-weight: 500; }

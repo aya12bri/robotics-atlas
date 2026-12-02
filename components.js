@@ -256,6 +256,18 @@
           el('title', {}, g).textContent = `${w[0]} ↔ ${w[1]} — ${L('tap to remove', 'touchez pour enlever')}`;
         });
         svg.querySelectorAll('.cp-pin').forEach((c) => { const k = c.getAttribute('data-pin'); if (result.wiredPins.has(k)) c.classList.add('on'); if (bad.has(k)) c.classList.add('bad'); if (pending === k) c.classList.add('sel'); });
+        // a wrong pin crackles: short sparks that shoot out of it again and again, each with its own angle and rhythm
+        const sp = el('g', { class: 'cp-sparks', 'aria-hidden': 'true' }, svg);
+        bad.forEach((k) => {
+          const pt = pinXY(k); if (!pt) return;
+          const g = el('g', { transform: `translate(${pt[0]},${pt[1]})` }, sp);
+          el('circle', { r: 20, class: 'cp-flash', style: `animation-delay:${(Math.random() * 0.8).toFixed(2)}s` }, g);
+          for (let i = 0; i < 14; i++) {
+            const a = Math.random() * 360, len = 22 + Math.random() * 26, d = (Math.random() * 1.2).toFixed(2), du = (0.5 + Math.random() * 0.5).toFixed(2);
+            const ray = el('g', { transform: `rotate(${a.toFixed(0)})` }, g);
+            el('line', { x1: 8, y1: 0, x2: 8 + len, y2: 0, class: 'cp-spark', style: `animation-delay:${d}s;animation-duration:${du}s` }, ray);
+          }
+        });
         renderChecks();
       }
       function renderChecks() {
