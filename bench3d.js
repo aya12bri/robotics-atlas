@@ -334,7 +334,7 @@ const MODELS = {
 
 // ------------------------------------------------------------------ the table, the mat and the light
 const SURF = {
-  studio: { bg: ['#f4f6f9', '#dfe4ea'], floor: (k) => { k.fillStyle = '#eceff3'; k.fillRect(0, 0, 512, 512); }, tile: 6, mat: { col: '#2f3439', line: 'rgba(255,255,255,0.16)', major: 'rgba(255,255,255,0.34)', ink: '#f2f5f8', halo: '#22272c' } },
+  studio: { bg: ['#eef1f4', '#c9cfd6'], floor: (k) => { k.fillStyle = '#b7bec6'; k.fillRect(0, 0, 512, 512); for (let i = 0; i < 2000; i++) { k.fillStyle = `rgba(0,0,0,${Math.random() * 0.04})`; k.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); } }, tile: 4, mat: { col: '#e3e7eb', line: 'rgba(40,55,70,0.12)', major: 'rgba(40,55,70,0.32)', ink: '#20262c', halo: '#ffffff' } },
   wood: { bg: ['#3a2c20', '#1c140e'], floor: woodGrain, tile: 3.4, mat: { col: '#2b6a55', line: 'rgba(255,255,255,0.12)', major: 'rgba(255,255,255,0.3)', ink: '#eef6f1', halo: '#1e4a3c' } },
   esd: { bg: ['#d9dee4', '#b9c1ca'], floor: (k) => { k.fillStyle = '#c9ced4'; k.fillRect(0, 0, 512, 512); for (let i = 0; i < 2500; i++) { k.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; k.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); } }, tile: 4, mat: { col: '#3c5d7d', line: 'rgba(255,255,255,0.1)', major: 'rgba(255,255,255,0.26)', ink: '#eef3f8', halo: '#2a4561', snap: true } },
   clean: { bg: ['#ffffff', '#e8ebef'], floor: (k) => { k.fillStyle = '#f7f8fa'; k.fillRect(0, 0, 512, 512); k.strokeStyle = 'rgba(80,100,120,0.10)'; k.lineWidth = 2; for (let i = 0; i <= 512; i += 64) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i, 512); k.stroke(); k.beginPath(); k.moveTo(0, i); k.lineTo(512, i); k.stroke(); } }, tile: 1.28, mat: null, ink: '#2b3138', halo: '#ffffff' }
