@@ -46,7 +46,7 @@ ${c.gloss}
     <script src="learn-more-widgets.js" defer></script>
     <script src="lab3d.js" defer></script>
     <script src="labkit.js" defer></script>
-${c.script ? `    <script src="${c.script}" defer></script>\n` : ''}    <script src="lesson-quiz.js" defer></script>\n    <script>
+${[].concat(c.script || []).map((s) => `    <script src="${s}" defer></script>\n`).join('')}    <script src="lesson-quiz.js" defer></script>\n    <script>
 document.addEventListener('DOMContentLoaded', function () {
   var FR = (window.RA && RA.lang) === 'fr', L = function (en, fr) { return FR ? fr : en; };
   var PREFIX = '${c.prefix}', KEY = '${c.key}';
