@@ -2364,6 +2364,12 @@ body.compare { --cmpw: 1120px; }
 .cp-wire:hover .cp-wline { stroke-width: 6.5; } .cp-wire:hover .cp-wshadow { stroke: rgba(255, 214, 10, 0.55); stroke-width: 11; transform: none; }
 .cp-wire.bad .cp-wline { animation: cp-blink 1s ease-in-out infinite; }
 @keyframes cp-blink { 50% { opacity: 0.35; } }
+.cp-run { background: linear-gradient(180deg, #2fb36a, #1f8f52); color: #fff; } .cp-run.on { background: linear-gradient(180deg, #e5484d, #c62a31); }
+.cp-sim { margin: 0 0 0.9rem; padding: 0.6rem 0.75rem; border-radius: 10px; font-weight: 600; line-height: 1.45; border-left: 4px solid; }
+.cp-sim.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.cp-sim.fail { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.cp-sim.idle { border-color: #e0a100; background: color-mix(in srgb, #e0a100 12%, transparent); }
+.cp-les { margin-top: 0.4rem !important; font-size: 0.9rem; }
 .cp-sparks { pointer-events: none; }
 .cp-spark { stroke: #ffd36b; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 4px #ff8a1f); opacity: 0; stroke-dasharray: 14 60; animation: cp-spark 0.7s ease-out infinite; }
 .cp-flash { fill: #ffcf5a; opacity: 0; filter: blur(4px); animation: cp-flash 1.6s ease-out infinite; }

@@ -166,7 +166,7 @@
       let ex = null, parts = [], wires = [], pending = null, drag = null, result = null, hist = [];
       B.innerHTML = `<div class="cp-bhead">
           <label class="cp-exsel"><span>${L('Exercise', 'Exercice')}</span><select></select></label>
-          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio: light grey mat', 'Studio : tapis gris clair')}</option><option value="wood">${L('Wooden bench: green mat', 'Établi en bois : tapis vert')}</option><option value="esd">${L('Lab: anti-static mat', 'Labo : tapis antistatique')}</option><option value="clean">${L('White, no mat', 'Blanc, sans tapis')}</option></select></label><button type="button" class="btn ghost cp-snd" data-act="sound" aria-pressed="true"></button><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
+          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio: light grey mat', 'Studio : tapis gris clair')}</option><option value="wood">${L('Wooden bench: green mat', 'Établi en bois : tapis vert')}</option><option value="esd">${L('Lab: anti-static mat', 'Labo : tapis antistatique')}</option><option value="clean">${L('White, no mat', 'Blanc, sans tapis')}</option></select></label><button type="button" class="btn ghost cp-snd" data-act="sound" aria-pressed="true"></button><button type="button" class="btn cp-run" data-act="run"></button><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
         </div>
         <div class="cp-brief"></div>
         <div class="cp-add" hidden><label><span>${L('Add a part', 'Ajouter une pièce')}</span><select></select></label><button type="button" class="btn" data-act="add">${L('Add', 'Ajouter')}</button></div>
@@ -187,8 +187,10 @@
       let surface = (() => { try { return localStorage.getItem('ra-comp-surf'); } catch (e) { return null; } })() || 'studio';
       const surfSel = B.querySelector('.cp-surf select'); if (!['studio', 'wood', 'esd', 'clean'].includes(surface)) surface = 'studio'; surfSel.value = surface;
       surfSel.addEventListener('change', () => { surface = surfSel.value; try { localStorage.setItem('ra-comp-surf', surface); } catch (e) { /* */ } if (mounted) window.RA_B3.setSurface(surface); });
+      let bendHist = false;
       const api3 = {
         connect: (a, b) => { connect(a, b); pending = null; render(); },
+        bend: (i, pt, end) => { const w = wires[i]; if (!w) return; if (!end && !bendHist) { hist.push(wires.map((x) => x.slice())); bendHist = true; } wires[i] = [w[0], w[1], pt]; if (end) { bendHist = false; save(); } render(); },
         remove: (i) => { hist.push(wires.slice()); wires = wires.filter((_, j) => j !== i); save(); render(); },
         move: (iid, x, y) => { const p = partOf(iid); if (p) { p.x = Math.max(-40, x); p.y = Math.max(-40, y); save(); render(); } },
         pending: (k) => { pending = k; render(); }
@@ -198,7 +200,21 @@
       sel.innerHTML = [['robot', L('Robotics', 'Robotique')], ['ind', L('Industrial automation', 'Automatisme industriel')]].map(([f, t]) => `<optgroup label="${esc(t)}">${D.EX.filter((x) => x.fam === f).map((x, i) => `<option value="${x.id}">${i + 1}. ${esc(tx(x.n))} (${lvName[x.lv - 1]})</option>`).join('')}</optgroup>`).join('') + `<optgroup label="${L('Free', 'Libre')}"><option value="free">${L('Free bench: choose your parts', 'Banc libre : choisissez vos pièces')}</option></optgroup>`;
       addSel.innerHTML = D.CATS.map((c) => `<optgroup label="${esc(tx(c.n))}">${D.PARTS.filter((p) => p.cat === c.id).map((p) => `<option value="${p.id}">${esc(tx(p.n))}</option>`).join('')}</optgroup>`).join('');
 
-      function save() { st[ex ? ex.id : 'free'] = { parts: parts.map((p) => [p.iid, p.pid, Math.round(p.x), Math.round(p.y)]), wires }; st.last = ex ? ex.id : 'free'; store.set(SAVE, st); }
+      // ---------------- simulate: power the circuit and show what it does (or why it does not work)
+      let running = false, simRes = null;
+      const runBtn = () => { const b = B.querySelector('[data-act="run"]'); if (b) { b.textContent = running ? L('■ Stop', '■ Arrêter') : L('▶ Simulate', '▶ Simuler'); b.classList.toggle('on', running); } };
+      function simulate() {
+        if (running) { running = false; simRes = null; render(); return; }
+        const errs = result.issues.filter((i) => i.sev === 'err').sort((x, y) => (/short|court/i.test(y.msg[0]) ? 1 : 0) - (/short|court/i.test(x.msg[0]) ? 1 : 0));   // a short circuit first
+        const goals = ex ? ex.goals.filter(([t, f]) => { try { return !f(result.S); } catch (e) { return true; } }) : [];
+        if (!wires.length) simRes = { k: 'idle', m: L('Nothing to power: draw the wires first.', 'Rien à alimenter : tirez d\'abord les fils.') };
+        else if (errs.length) { simRes = { k: 'fail', m: L('Power on… and it fails: ', 'Mise sous tension… et ça grille : ') + errs[0].msg[FR ? 1 : 0] }; if (window.RA_B3 && view === '3d') window.RA_B3.boom(); snd.zap(1); }
+        else if (goals.length) simRes = { k: 'idle', m: L('Power on: nothing dangerous, but nothing happens yet. Missing: ', 'Sous tension : rien de dangereux, mais il ne se passe rien. Il manque : ') + tx(goals[0][0]) + '.' };
+        else { running = true; simRes = { k: 'ok', m: ex ? tx(ex.run) : L('Powered with no error: every part works.', 'Sous tension sans erreur : chaque composant fonctionne.') }; }
+        render();
+      }
+      function save() {
+        running = false; simRes = null; st[ex ? ex.id : 'free'] = { parts: parts.map((p) => [p.iid, p.pid, Math.round(p.x), Math.round(p.y)]), wires }; st.last = ex ? ex.id : 'free'; store.set(SAVE, st); }
       function load(id) {
         ex = D.EX.find((x) => x.id === id) || null;
         const saved = st[ex ? ex.id : 'free'];
@@ -206,9 +222,9 @@
         const src = saved && saved.parts && (!ex || saved.parts.length === base.length) ? saved.parts : base;
         parts = src.map(([iid, pid, x, y]) => ({ iid, pid, x, y })).filter((p) => D.byId[p.pid]);
         wires = (saved && saved.wires) || [];
-        sel.value = ex ? ex.id : 'free'; pending = null; hist = [];
+        sel.value = ex ? ex.id : 'free'; pending = null; hist = []; running = false; simRes = null;
         addBox.hidden = !!ex;
-        brief.innerHTML = ex ? `<p><span class="cp-lv">${lvName[ex.lv - 1]}</span> ${esc(tx(ex.d))}</p>` : `<p>${L('Add the parts you want and wire them: every connection is checked as on the exercises. Try your own ideas and your own mistakes.', 'Ajoutez les pièces que vous voulez et câblez-les : chaque connexion est vérifiée comme dans les exercices. Essayez vos idées et vos propres erreurs.')}</p>`;
+        brief.innerHTML = ex ? `<p><span class="cp-lv">${lvName[ex.lv - 1]}</span> ${esc(tx(ex.d))}</p>${(ex.les || []).length ? `<p class="cp-les">📘 ${L('Course', 'Cours')} : ${ex.les.map(([h, t]) => `<a href="${FR ? h.replace('.html', '-fr.html') : h}">${esc(tx(t))}</a>`).join(' · ')}</p>` : ''}` : `<p>${L('Add the parts you want and wire them: every connection is checked as on the exercises. Try your own ideas and your own mistakes.', 'Ajoutez les pièces que vous voulez et câblez-les : chaque connexion est vérifiée comme dans les exercices. Essayez vos idées et vos propres erreurs.')}</p>`;
         if (current === 'bench') render();
       }
       function addPart(pid) {
@@ -220,7 +236,13 @@
       const partOf = (iid) => parts.find((p) => p.iid === iid);
       const pinXY = (key) => { const i = key.indexOf('.'), p = partOf(key.slice(0, i)); if (!p) return null; const P = D.byId[p.pid], q = P.pins.find((o) => o.id === key.slice(i + 1)); if (!q) return null; const [x, y, d] = pinPos(P, q); return [p.x + x, p.y + y, d, q]; };
       const DIRV = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
-      const curve = (a, b) => { const d = Math.min(110, Math.max(45, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35)), da = DIRV[a[2]] || [1, 0], db = DIRV[b[2]] || [1, 0]; return `M${a[0]},${a[1]} C${a[0] + da[0] * d},${a[1] + da[1] * d} ${b[0] + db[0] * d},${b[1] + db[1] * d} ${b[0]},${b[1]}`; };
+      const curve = (a, b, bend) => {
+        if (bend) {                                                  // a bent wire: a smooth curve through the point where it was dragged
+          const da = DIRV[a[2]] || [1, 0], db = DIRV[b[2]] || [1, 0], P = [[a[0], a[1]], [a[0] + da[0] * 30, a[1] + da[1] * 30], [bend.x, bend.y], [b[0] + db[0] * 30, b[1] + db[1] * 30], [b[0], b[1]]];
+          let d = `M${P[0][0]},${P[0][1]}`;
+          for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; }
+          return d;
+        } const d = Math.min(110, Math.max(45, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35)), da = DIRV[a[2]] || [1, 0], db = DIRV[b[2]] || [1, 0]; return `M${a[0]},${a[1]} C${a[0] + da[0] * d},${a[1] + da[1] * d} ${b[0] + db[0] * d},${b[1] + db[1] * d} ${b[0]},${b[1]}`; };
 
       function render() {
         result = W.check({ parts: parts.map((p) => ({ iid: p.iid, pid: p.pid })), wires }, D);
@@ -230,7 +252,7 @@
           const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
           svg.setAttribute('hidden', ''); b3.hidden = false; hint.textContent = HINT3;
           if (!mounted) { window.RA_B3.mount(b3, Object.assign({ surface, labels: { '34': '3/4', top: L('Top', 'Dessus'), front: L('Front', 'Face'), fit: L('Re-centre', 'Recentrer') } }, api3)); mounted = true; }
-          window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
+          window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, running, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
             colorOf: (q) => pinColor(q), wireColor: (a, b) => KCOL[wireFam(a, b)] });
           renderChecks(); return;
         }
@@ -246,7 +268,7 @@
         const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
         wires.forEach((w, i) => {
           const a = pinXY(w[0]), b = pinXY(w[1]); if (!a || !b) return;
-          const fam = wireFam(a[3], b[3]), path = curve(a, b);
+          const fam = wireFam(a[3], b[3]), path = curve(a, b, w[2]);
           const g = el('g', { class: 'cp-wire' + (bad.has(w[0]) || bad.has(w[1]) ? ' bad' : ''), 'data-w': i }, wl);
           el('path', { d: path, class: 'cp-whit' }, g);
           el('path', { d: path, class: 'cp-wshadow' + (fam === 'mains' ? ' mains' : '') }, g);
@@ -304,15 +326,15 @@
           if (prev.size) timer = setTimeout(tick, 900 + Math.random() * 900);
         }
         btn.addEventListener('click', () => { on = !on; try { localStorage.setItem('ra-comp-sound', on ? 'on' : 'off'); } catch (e) { /* */ } show(); if (on) zap(0.5); });
-        return { errors, reset: () => { prev = new Set(); clearTimeout(timer); } };
+        return { errors, zap, reset: () => { prev = new Set(); clearTimeout(timer); } };
       })();
       function renderChecks() {
         const errs = result.issues.filter((i) => i.sev === 'err'), warns = result.issues.filter((i) => i.sev === 'warn');
         const errKeys = new Set(); errs.forEach((i) => i.pins.forEach((k) => errKeys.add(k))); snd.errors(errKeys);
         const goals = ex ? ex.goals.map(([t, f]) => { let ok = false; try { ok = !!f(result.S); } catch (e) { ok = false; } return [t, ok]; }) : [];
-        const done = ex && goals.every((g) => g[1]) && !errs.length;
+        const done = ex && goals.every((g) => g[1]) && !errs.length; runBtn();
         const item = (i) => `<li class="${i.sev}" data-pins="${esc(i.pins.join(' '))}">${esc(i.msg[FR ? 1 : 0])}</li>`;
-        checks.innerHTML = (ex ? `<h3>${L('Goals', 'Objectifs')} <small>${goals.filter((g) => g[1]).length}/${goals.length}</small></h3><ul class="cp-goals">${goals.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(tx(t))}</li>`).join('')}</ul>` : '')
+        checks.innerHTML = (simRes ? `<p class="cp-sim ${simRes.k}">${simRes.k === 'ok' ? '⚡ ' : simRes.k === 'fail' ? '💥 ' : '⏸ '}${esc(simRes.m)}</p>` : '') + (ex ? `<h3>${L('Goals', 'Objectifs')} <small>${goals.filter((g) => g[1]).length}/${goals.length}</small></h3><ul class="cp-goals">${goals.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(tx(t))}</li>`).join('')}</ul>` : '')
           + (done ? `<p class="cp-win">${L('Well done: every goal is reached and nothing is dangerous.', 'Bravo : tous les objectifs sont atteints et rien n\'est dangereux.')}${warns.length ? ' ' + L('Read the remarks below: they are good practice.', 'Lisez les remarques ci-dessous : ce sont de bonnes pratiques.') : ''}</p>` : '')
           + `<h3>${L('Checks', 'Vérifications')}</h3>`
           + (wires.length ? (errs.length || warns.length ? `<ul class="cp-issues">${errs.map(item).join('')}${warns.map(item).join('')}</ul>` : `<p class="cp-ok">${L('No problem found in these connections.', 'Aucun problème trouvé dans ces connexions.')}</p>`) : `<p class="cp-muted">${L('No wire yet. Start with the power: + then −.', 'Aucun fil pour l\'instant. Commencez par l\'alimentation : + puis −.')}</p>`);
@@ -328,7 +350,7 @@
 
       // pointer: draw a wire from a pin, remove a wire, move a part
       const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
-      let temp = null, downPin = null, moved = false;
+      let temp = null, downPin = null, moved = false, wbend = null;
       const connect = (a, b) => {
         if (!a || !b || a === b) return;
         if (wires.some((w) => (w[0] === a && w[1] === b) || (w[0] === b && w[1] === a))) return;
@@ -344,7 +366,7 @@
           temp = el('path', { class: 'cp-temp', d: `M${a[0]},${a[1]} L${a[0]},${a[1]}` }, svg);
           svg.setPointerCapture(e.pointerId); return;
         }
-        if (wire) { const i = +wire.getAttribute('data-w'); hist.push(wires.slice()); wires = wires.filter((_, j) => j !== i); save(); render(); return; }
+        if (wire) { wbend = { i: +wire.getAttribute('data-w'), moved: false }; svg.setPointerCapture(e.pointerId); return; }
         if (part) {
           const p = partOf(part.getAttribute('data-iid'));
           if (!p) return; const q = pt(e); drag = { p, dx: q.x - p.x, dy: q.y - p.y }; svg.setPointerCapture(e.pointerId); part.classList.add('drag'); return;
@@ -352,10 +374,12 @@
         if (pending) { pending = null; render(); }
       });
       svg.addEventListener('pointermove', (e) => {
+        if (wbend) { const q = pt(e), w = wires[wbend.i]; if (!w) return; if (!wbend.moved) { hist.push(wires.map((x) => x.slice())); wbend.moved = true; } wires[wbend.i] = [w[0], w[1], Object.assign({}, w[2] || {}, { x: Math.round(q.x), y: Math.round(q.y) })]; redrawWires(); return; }
         if (temp && downPin) { const a = pinXY(downPin), q = pt(e); temp.setAttribute('d', `M${a[0]},${a[1]} L${q.x},${q.y}`); moved = true; }
         else if (drag) { const q = pt(e); drag.p.x = Math.max(0, q.x - drag.dx); drag.p.y = Math.max(0, q.y - drag.dy); moved = true; const i = parts.indexOf(drag.p); [svg.querySelectorAll('.cp-part')[i], svg.querySelectorAll('.cp-pg')[i]].forEach((g) => { if (g) g.setAttribute('transform', `translate(${drag.p.x},${drag.p.y})`); }); redrawWires(); }
       });
       svg.addEventListener('pointerup', (e) => {
+        if (wbend) { const b = wbend; wbend = null; if (b.moved) { save(); render(); } else { hist.push(wires.slice()); wires = wires.filter((_, j) => j !== b.i); save(); render(); } return; }
         if (temp) {
           temp.remove(); temp = null;
           const under = document.elementFromPoint(e.clientX, e.clientY), tp = under && under.closest && under.closest('.cp-pin'), to = tp && tp.getAttribute('data-pin');
@@ -366,7 +390,7 @@
         if (drag) { drag = null; save(); render(); }
       });
       function redrawWires() {
-        svg.querySelectorAll('.cp-wire').forEach((g) => { const w = wires[+g.getAttribute('data-w')]; const a = pinXY(w[0]), b = pinXY(w[1]); if (!a || !b) return; const d = curve(a, b); g.querySelectorAll('path').forEach((p) => p.setAttribute('d', d)); });
+        svg.querySelectorAll('.cp-wire').forEach((g) => { const w = wires[+g.getAttribute('data-w')]; const a = pinXY(w[0]), b = pinXY(w[1]); if (!a || !b) return; const d = curve(a, b, w[2]); g.querySelectorAll('path').forEach((p) => p.setAttribute('d', d)); });
       }
       B.addEventListener('click', (e) => {
         const v = e.target.closest('[data-view]');
@@ -381,6 +405,7 @@
           hist.push(wires.slice()); wires = ex.sol.map((w) => w.slice()); parts = ex.parts.map(([iid, pid, x, y]) => ({ iid, pid, x, y })); save(); render();
         }
         if (a === 'add') addPart(addSel.value);
+        if (a === 'run') simulate();
       });
       sel.addEventListener('change', () => { load(sel.value); save(); render(); });
       document.addEventListener('keydown', (e) => { if (current === 'bench' && (e.ctrlKey || e.metaKey) && e.key === 'z' && hist.length && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); wires = hist.pop(); save(); render(); } });
