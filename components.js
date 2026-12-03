@@ -166,7 +166,7 @@
       let ex = null, parts = [], wires = [], pending = null, drag = null, result = null, hist = [];
       B.innerHTML = `<div class="cp-bhead">
           <label class="cp-exsel"><span>${L('Exercise', 'Exercice')}</span><select></select></label>
-          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio: light grey mat', 'Studio : tapis gris clair')}</option><option value="wood">${L('Wooden bench: green mat', 'Établi en bois : tapis vert')}</option><option value="esd">${L('Lab: anti-static mat', 'Labo : tapis antistatique')}</option><option value="clean">${L('White, no mat', 'Blanc, sans tapis')}</option></select></label><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
+          <div class="cp-bbtn"><div class="cp-seg cp-view" role="group" aria-label="${L('View', 'Vue')}"><button type="button" data-view="3d">3D</button><button type="button" data-view="2d">2D</button></div><label class="cp-surf"><span class="sr-only">${L('Table', 'Table')}</span><select aria-label="${L('Table', 'Table')}"><option value="studio">${L('Studio: light grey mat', 'Studio : tapis gris clair')}</option><option value="wood">${L('Wooden bench: green mat', 'Établi en bois : tapis vert')}</option><option value="esd">${L('Lab: anti-static mat', 'Labo : tapis antistatique')}</option><option value="clean">${L('White, no mat', 'Blanc, sans tapis')}</option></select></label><button type="button" class="btn ghost cp-snd" data-act="sound" aria-pressed="true"></button><button type="button" class="btn ghost" data-act="undo">${L('Undo', 'Annuler')}</button><button type="button" class="btn ghost" data-act="clear">${L('Remove the wires', 'Enlever les fils')}</button><button type="button" class="btn ghost" data-act="sol">${L('Show the solution', 'Voir la solution')}</button></div>
         </div>
         <div class="cp-brief"></div>
         <div class="cp-add" hidden><label><span>${L('Add a part', 'Ajouter une pièce')}</span><select></select></label><button type="button" class="btn" data-act="add">${L('Add', 'Ajouter')}</button></div>
@@ -270,8 +270,45 @@
         });
         renderChecks();
       }
+      // ---------------- the crackle of a wrong connection (Web Audio, made on the fly: no sound file)
+      const snd = (() => {
+        let on = (() => { try { return localStorage.getItem('ra-comp-sound') !== 'off'; } catch (e) { return true; } })(), ac = null, prev = new Set(), timer = 0;
+        const btn = B.querySelector('.cp-snd');
+        const show = () => { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = on ? L('🔊 Sound', '🔊 Son') : L('🔇 Sound off', '🔇 Son coupé'); btn.title = on ? L('Mute the crackle of wrong connections', 'Couper le grésillement des mauvais branchements') : L('Hear the crackle of wrong connections', 'Entendre le grésillement des mauvais branchements'); };
+        show();
+        const ctx = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); } if (ac.state === 'suspended') ac.resume(); return ac; };
+        // one crackle: a few very short bursts of filtered noise, each a little different, the first one loudest
+        function zap(strength) {
+          if (!on || document.hidden) return; const a = ctx(); if (!a) return;
+          const t0 = a.currentTime, n = Math.round(3 + strength * 9);
+          for (let i = 0; i < n; i++) {
+            const t = t0 + (i ? Math.random() * 0.18 * (0.6 + strength) : 0), len = 0.012 + Math.random() * 0.05;
+            const buf = a.createBuffer(1, Math.ceil(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+            for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 2.5);
+            const src = a.createBufferSource(); src.buffer = buf;
+            const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 4200; bp.Q.value = 0.8 + Math.random() * 2;
+            const g = a.createGain(); g.gain.value = (i ? 0.18 + Math.random() * 0.25 : 0.5) * (0.35 + strength * 0.65) * 0.6;
+            src.connect(bp).connect(g).connect(a.destination); src.start(t);
+          }
+          if (strength > 0.6) {                                      // the arc itself: a short low buzz under the first crackle
+            const o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 95 + Math.random() * 30;
+            g.gain.setValueAtTime(0.09, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + 0.26);
+          }
+        }
+        // a big crackle for a connection that has just become wrong, small ones now and then while some stay wrong
+        function errors(keys) {
+          const fresh = [...keys].some((k) => !prev.has(k)); prev = new Set(keys);
+          if (fresh) zap(1);
+          clearTimeout(timer);
+          const tick = () => { if (!prev.size || current !== 'bench') return; zap(0.25 + Math.random() * 0.3); timer = setTimeout(tick, 700 + Math.random() * 1800); };
+          if (prev.size) timer = setTimeout(tick, 900 + Math.random() * 900);
+        }
+        btn.addEventListener('click', () => { on = !on; try { localStorage.setItem('ra-comp-sound', on ? 'on' : 'off'); } catch (e) { /* */ } show(); if (on) zap(0.5); });
+        return { errors, reset: () => { prev = new Set(); clearTimeout(timer); } };
+      })();
       function renderChecks() {
         const errs = result.issues.filter((i) => i.sev === 'err'), warns = result.issues.filter((i) => i.sev === 'warn');
+        const errKeys = new Set(); errs.forEach((i) => i.pins.forEach((k) => errKeys.add(k))); snd.errors(errKeys);
         const goals = ex ? ex.goals.map(([t, f]) => { let ok = false; try { ok = !!f(result.S); } catch (e) { ok = false; } return [t, ok]; }) : [];
         const done = ex && goals.every((g) => g[1]) && !errs.length;
         const item = (i) => `<li class="${i.sev}" data-pins="${esc(i.pins.join(' '))}">${esc(i.msg[FR ? 1 : 0])}</li>`;
