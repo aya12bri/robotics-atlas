@@ -47,6 +47,7 @@ const STEPS = [
   ]],
   ['make', ['Code and make', 'Coder et fabriquer'], ['Real code and real robots, step by step, up to a finished project.', 'Du vrai code et de vrais robots, étape par étape, jusqu\'à un projet terminé.'], [
     ['components.html', 'wire', '#e5484d', ['Components and wiring', 'Composants et câblage'], ['56 real parts, from the ESP32 to the PLC, and a wiring bench that checks every wire: voltages, current, grounds, buses, 24 V and air.', '56 vraies pièces, de l\'ESP32 à l\'automate, et un banc de câblage qui vérifie chaque fil : tensions, courant, masses, bus, 24 V et air.'], 1, 40, 'components'],
+    ['automation.html', 'ops', '#16a34a', ['Automation projects on real PLCs', 'Projets d\'automatisme sur de vrais automates'], ['A water tower (Siemens), a generator transfer switch (Schneider) and a star-delta compressor (Omron): wiring, Grafcet, ladder, simulation and checks.', 'Un château d\'eau (Siemens), un inverseur réseau/groupe (Schneider) et un compresseur étoile-triangle (Omron) : câblage, Grafcet, ladder, simulation et vérifications.'], 2, 90, 'automation'],
     ['learn-armlab.html', 'python', '#8a5cf6', ['Code a robot arm in Python', 'Coder un bras robot en Python'], ['Forward and inverse models, a DH engine, trajectories, then a real servo arm.', 'Modèles direct et inverse, un moteur DH, des trajectoires, puis un vrai bras à servos.'], 2, 150, 'code'],
     ['projects.html', 'project', '#e0a100', ['Guided projects', 'Projets guidés'], ['A servo arm, a line follower and a ROS 2 mobile robot: parts, prices, wiring, code and tests.', 'Un bras à servos, un suiveur de ligne et un robot mobile ROS 2 : pièces, prix, câblage, code et tests.'], 3, 600, 'projects']
   ]]
@@ -55,6 +56,7 @@ const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' '
 const pic = (n) => `<img class="th-light" src="thumbs/${n}.jpg" alt="" width="1280" height="800" decoding="async"><img class="th-dark" src="thumbs/${n}-dark.jpg" alt="" width="1280" height="800" decoding="async">`;
 const PREVIEW = {
   code: `<span class="px-code" aria-hidden="true"><i></i><i></i><i></i><code><s>import</s> numpy <s>as</s> np\n\n<s>def</s> <u>fk</u>(q1, q2):\n    x = L1*np.cos(q1) + L2*np.cos(q1+q2)\n    y = L1*np.sin(q1) + L2*np.sin(q1+q2)\n    <s>return</s> x, y\n\narm.<u>move_to</u>(0.25, 0.10)</code></span>`,
+  automation: `<span class="px-code" aria-hidden="true"><i></i><i></i><i></i><code>    <s>X1</s>     <s>NH</s>          <u>X2</u>\n|---| |----| |--------(S)---|\n    <s>X2</s>                 <u>KM1</u>\n|---| |---------------(  )---|\n\n<s>NH</s> = %I0.4     <u>KM1</u> = %Q0.0</code></span>`,
   projects: `<span class="px-duo">${pic('robot-arm')}</span><span class="px-duo">${pic('anatomy-mobile')}</span>`
 };
 const ICON = (k) => `<span class="px-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg></span>`;

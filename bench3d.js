@@ -274,6 +274,14 @@ const MODELS = {
   plc: din({ hi: 76, col: '#3b4046', band: 40, extra: [(c) => { box(c.g, 26, 60, 120, 56, 3, 76, M.plastic('#1f2a1f', 0.4), 2); decal(c.g, c.T, 27, 61, 118, 54, 79.2, c.top); }] }),
   logo: din({ hi: 70, col: '#dfe2e5', band: 44 }), s71200: din({ hi: 80, col: '#3b4046', band: 44 }), m221: din({ hi: 74, col: '#eceef0', band: 44 }), micro850: din({ hi: 74, col: '#34383d', band: 44 }),
   vfd: din({ hi: 120, col: '#2a2d31', band: 50 }), hmi: din({ hi: 34, col: '#1d1f23' }), ethsw: din({ hi: 62, col: '#4a5159' }), iolink: din({ hi: 36, col: '#2b2f33' }), safety: din({ hi: 62, col: '#f2c01a' }),
+  cp2e: din({ hi: 76, col: '#3c4146', band: 44 }), olr: din({ hi: 56, col: '#5c636a' }), vmr: din({ hi: 60, col: '#e6e8ea' }),
+  float(c) { box(c.g, 14, 18, 34, 54, 24, 0, M.plastic('#4b5258', 0.5), 3); tube(c.g, [W(48, 10, 45), W(76, 8, 45), W(104, 10, 45)], 3, M.rubber('#2a2b30')); sphere(c.g, 138, 45, 16, 20, M.plastic('#f2f4f6', 0.35), 0.8); decal(c.g, c.T, 15, 19, 32, 52, 24.2, c.top); return { foot: [[14, 18, 34, 54, 24], [104, 18, 70, 54, 30]] }; },
+  pswitch(c) { box(c.g, 25, 70, 100, 56, 30, 0, M.metal('#b9c0c7', 0.4), 6); decal(c.g, c.T, 26, 71, 98, 54, 30.2, c.top); cyl(c.g, 75, 38, 32, 14, 0, M.metal('#cfd4d9', 0.3), 40); cyl(c.g, 75, 38, 27, 1, 14, M.plastic('#ffffff', 0.4), 40); return { foot: [[25, 70, 100, 56, 30], [43, 6, 64, 64, 50]] }; },
+  lampr(c) {
+    box(c.g, 22, 54, 86, 42, 24, 0, M.plastic('#1d1e22', 0.5), 4); decal(c.g, c.T, 23, 55, 84, 40, 24.2, c.top);
+    cyl(c.g, 65, 34, 30, 6, 0, M.metal('#cfd4d9', 0.25), 48); cyl(c.g, 65, 34, 24, 14, 6, M.glass('#d7262b', 0.8), 48); sphere(c.g, 65, 34, 20, 24, M.glow('#ff4d4d'), 0.35);
+    return { foot: [[22, 54, 86, 42, 24], [35, 4, 60, 60, 30]] };
+  },
   irelay: din({ hi: 56, col: '#5c636a', extra: [(c) => { box(c.g, 28, 92, 84, 80, 34, 56, M.glass('#c9d6e4', 0.45), 4); box(c.g, 38, 102, 64, 56, 26, 58, M.plastic('#2a2b30', 0.5), 3); decal(c.g, c.T, 39, 103, 62, 54, 84.2, c.top); }] }),
   contactor: din({ hi: 84, col: '#5c636a' }),
   indpnp: (c) => prox(c, '#2f6fd6'), indnpn: (c) => prox(c, '#3a3c42'),

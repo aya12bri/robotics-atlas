@@ -464,7 +464,7 @@
       ['Schneider Electric', L('France', 'France'), 'Modicon M221 → M241/M251 → M262 → M580', 'EcoStruxure Machine Expert (Basic), Control Expert', 'Modbus TCP/RTU, EtherNet/IP, CANopen', '%I0.0, %Q0.0, %MW10', 'm221'],
       ['Rockwell Automation (Allen-Bradley)', L('USA', 'États-Unis'), 'Micro800 → CompactLogix → ControlLogix', 'Connected Components Workbench, Studio 5000', 'EtherNet/IP (CIP), DeviceNet', L('tags: Start_PB, Motor_Run', 'tags : Start_PB, Motor_Run'), 'micro850'],
       ['Mitsubishi Electric', L('Japan', 'Japon'), 'MELSEC iQ-F (FX5U) → iQ-R', 'GX Works3', 'CC-Link IE, SLMP, Modbus TCP', L('X0, Y0 (octal), M0, D0', 'X0, Y0 (octal), M0, D0'), ''],
-      ['Omron', L('Japan', 'Japon'), 'CP2E → NX1P → NJ/NX', 'CX-Programmer, Sysmac Studio', 'EtherNet/IP, EtherCAT', L('0.00, 100.00 or variables', '0.00, 100.00 ou variables'), ''],
+      ['Omron', L('Japan', 'Japon'), 'CP2E → NX1P → NJ/NX', 'CX-Programmer, Sysmac Studio', 'EtherNet/IP, EtherCAT', L('0.00, 100.00 or variables', '0.00, 100.00 ou variables'), 'cp2e'],
       ['Beckhoff', L('Germany', 'Allemagne'), L('Embedded PCs CX, industrial PCs', 'PC embarqués CX, PC industriels'), 'TwinCAT 3 (in Visual Studio)', 'EtherCAT', L('IEC variables, %IX0.0', 'variables IEC, %IX0.0'), ''],
       ['ABB · WAGO · Phoenix Contact · ifm…', L('Europe', 'Europe'), 'AC500, PFC200, PLCnext…', L('CODESYS (shared by hundreds of brands)', 'CODESYS (commun à des centaines de marques)'), 'PROFINET, EtherCAT, Modbus', L('IEC variables', 'variables IEC'), '']
     ];
@@ -510,7 +510,7 @@
       <h3>${L('The PLC brands', 'Les marques d\'automates')}</h3>
       <div class="cp-tw"><table class="cp-tab"><thead><tr><th>${L('Brand', 'Marque')}</th><th>${L('From small to big', 'Du plus petit au plus gros')}</th><th>${L('Software', 'Logiciel')}</th><th>${L('Native networks', 'Réseaux natifs')}</th><th>${L('Addresses', 'Adresses')}</th></tr></thead>
       <tbody>${BRANDS.map(([b, c, r, sw, n, a, id]) => `<tr><td><strong>${esc(b)}</strong><br><small>${esc(c)}</small>${id ? '<br>' + pName(id) : ''}</td><td>${esc(r)}</td><td>${esc(sw)}</td><td>${esc(n)}</td><td><code>${esc(a)}</code></td></tr>`).join('')}</tbody></table></div>
-      <p class="cp-rlead">${L('On the bench: the Siemens LOGO! 8 and S7-1200, the Schneider M221 and the Allen-Bradley Micro850, with the terminals printed on them, and one exercise for each.', 'Sur le banc : les Siemens LOGO! 8 et S7-1200, le Schneider M221 et l\'Allen-Bradley Micro850, avec les bornes imprimées dessus, et un exercice pour chacun.')}
+      <p class="cp-rlead">${L('On the bench: the Siemens LOGO! 8 and S7-1200, the Schneider M221, the Allen-Bradley Micro850 and the Omron CP2E, with the terminals printed on them. Complete projects (tank, generator transfer, star-delta compressor) with Grafcet, ladder and simulation are on the <a href="automation.html">automation projects</a> page.', 'Sur le banc : les Siemens LOGO! 8 et S7-1200, le Schneider M221, l\'Allen-Bradley Micro850 et l\'Omron CP2E, avec les bornes imprimées dessus. Des projets complets (réservoir, inverseur de sources, compresseur étoile-triangle) avec Grafcet, ladder et simulation sont sur la page <a href="automation-fr.html">projets d\'automatisme</a>.')}
         <button type="button" class="btn" data-cat="plc">${L('See the PLCs', 'Voir les automates')}</button> <button type="button" class="btn" data-cat="net">${L('Drives, HMI, networks, safety', 'Variateurs, IHM, réseaux, sécurité')}</button></p>
       <h3>${L('Industrial networks and protocols', 'Réseaux et protocoles industriels')}</h3>
       <div class="cp-tw"><table class="cp-tab"><thead><tr><th>${L('Protocol', 'Protocole')}</th><th>${L('Physical layer', 'Support physique')}</th><th>${L('How it works, speed', 'Fonctionnement, vitesse')}</th><th>${L('Where you find it', 'Où on le trouve')}</th></tr></thead>
@@ -547,7 +547,7 @@
     panes.rules.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go('bench'); });
 
     // ------------------------------------------------------------------ start: the tab of the address, or a part sheet (#part=uno)
-    const fromHash = () => { const hs = location.hash.slice(1); if (hs.startsWith('part=')) { show('catalogue'); openSheet(hs.slice(5)); } else show(hs || 'catalogue'); };
+    const fromHash = () => { const hs = location.hash.slice(1); if (hs.startsWith('part=')) { show('catalogue'); openSheet(hs.slice(5)); } else if (hs.startsWith('bench=') && D.EX.some((x) => x.id === hs.slice(6))) { bench.load(hs.slice(6)); show('bench'); } else show(hs || 'catalogue'); };
     window.addEventListener('hashchange', fromHash);
     fromHash();
   }

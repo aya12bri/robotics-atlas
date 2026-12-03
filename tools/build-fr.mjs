@@ -32,6 +32,7 @@ const frLinks = (h) => h.replace(/(\shref=")([a-z0-9-]+\.html)([?#][^"]*)?"/g, (
 // pages built by their own script (class ra-own, no dictionary): their title and the first lines written in the page
 const OWN_FR = {
   'about.html': ['À propos de Robotics Atlas', 'Un site gratuit pour apprendre la robotique, du premier robot au niveau Master.'],
+  'automation.html': ['Projets d\'automatisme', 'Trois vraies installations, du cahier des charges au programme qui tourne : la table des entrées/sorties, le câblage, le Grafcet, le ladder écrit à partir de lui, et une simulation du procédé où vous appuyez sur les boutons, coupez le réseau ou déclenchez le moteur, et vérifiez que le programme fait ce qu\'il doit.'],
   'certificate.html': ['Mes certificats', 'Terminez un cours de Robotics Atlas pour obtenir un certificat à votre nom, à imprimer ou à enregistrer en PDF.'],
   'components.html': ['Composants et câblage', 'Les pièces qui construisent un robot ou une machine automatisée, du microcontrôleur à l\'automate : ce que fait chacune, ses broches, ses tensions et les erreurs classiques. Puis câblez-les sur le banc, où chaque connexion est vérifiée.'],
   'exam.html': ['Examens finaux', 'Un examen final par cours : 12 questions, corrigées tout de suite, avec l\'explication de chaque réponse.'],

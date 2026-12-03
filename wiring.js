@@ -12,7 +12,7 @@
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   const amps = (a) => (a < 1 ? Math.round(a * 1000) + ' mA' : f1(a) + ' A');
   const T = (en, fr) => [en, fr];
-  const frn = (s) => s.replace(/(^|[^\w.])(\d+)\.(\d)/g, '$1$2,$3');   // not in terminal names such as I0.0 or Q0.5           // 3.3 V → 3,3 V in the French messages
+  const frn = (s) => s.replace(/(^|[^\w.])(\d+)\.(\d)(?!\d)/g, '$1$2,$3');   // not in terminal names such as I0.0, Q0.5 or Omron 100.00           // 3.3 V → 3,3 V in the French messages
 
   function uf(keys) {
     const p = {}; keys.forEach((k) => { p[k] = k; });
