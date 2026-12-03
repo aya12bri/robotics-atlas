@@ -624,6 +624,7 @@ function onDown(e) {
   if (h) { mode = 'wire'; startKey = h.object.userData.key; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); return; }
   const w = pick(e, wireMeshes), b = pick(e, bodies);
   if (w && (!b || w.distance <= b.distance + 0.02)) { mode = 'unwire'; controls.enabled = false; startKey = w.object.userData.wire; const tm = wireMeshes.find((o) => o.userData.wire === startKey && o.userData.mid); bendH = tm ? tm.userData.mid.y : 0.4; renderer.domElement.setPointerCapture(e.pointerId); return; }
+  if (b && state.running && state.io && api.press && api.press(b.object.userData.iid)) { mode = null; startXY = null; return; }
   if (b && state.movable) {
     const iid = b.object.userData.iid, p = state.parts.find((o) => o.iid === iid), at = onPlane(e, 0);
     if (p && at) { mode = 'move'; drag = { p, dx: at.x / S - p.x, dy: at.z / S - p.y }; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); renderer.domElement.style.cursor = 'grabbing'; return; }
@@ -752,10 +753,16 @@ const sparks = (() => {
 // Positions are in the px of the part's drawing (x across, y towards the viewer, z height), like the models.
 const anims = (() => {
   let list = [];
+  // the PLC exercises give the state of the inputs and outputs (st.io); without it (robot exercises) everything runs
+  const io = () => state && state.io, Q = (k) => !io() || !!io()[k], held = (iid) => !!(io() && io().pressed && io().pressed.has(iid));
+  const keep = {};                                                  // eased values that survive a rebuild of the scene
+  const ease = (k, target, dt, speed) => { const v = keep[k] === undefined ? target : keep[k]; keep[k] = v + (target - v) * Math.min(1, dt * speed); return keep[k]; };
+  const dot = (g, x, y, z, r, on) => { const m = sphere(g, x, y, z, r, glowM(on)); return m; };
+  const ring = (g, x, y, z, r) => { const o = new THREE.Mesh(new THREE.TorusGeometry(r * S, 3 * S, 10, 40), glowM('#ffd60a')); o.rotation.x = Math.PI / 2; o.position.copy(W(x, z, y)); g.add(o); return o; };
   const glowM = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, toneMapped: false });
   const DEF = {
     led: (g) => { const o = sphere(g, 36, 36, 30, 21, glowM('#ff3a3a')); const l = new THREE.PointLight('#ff4040', 0, 1.6, 2); l.position.copy(W(36, 40, 36)); g.add(l); return (t) => { const on = Math.floor(t * 2) % 2 === 0; o.visible = on; l.intensity = on ? 2.2 : 0; }; },
-    lamp: (g) => { const o = sphere(g, 65, 34, 22, 21, glowM('#4dff88'), 0.4); const l = new THREE.PointLight('#4dff88', 1.6, 1.6, 2); l.position.copy(W(65, 40, 34)); g.add(l); return () => {}; },
+    lamp: (g) => { const o = sphere(g, 65, 34, 22, 21, glowM('#4dff88'), 0.4); const l = new THREE.PointLight('#4dff88', 1.6, 1.6, 2); l.position.copy(W(65, 40, 34)); g.add(l); return () => { const on = Q('Q0'); o.visible = on; l.intensity = on ? 1.6 : 0; }; },
     tt: (g) => {                                                    // a wheel on the shaft, turning
       const w = new THREE.Group(); w.position.copy(W(150, 30, 110)); g.add(w);
       const tyre = new THREE.Mesh(new THREE.CylinderGeometry(30 * S, 30 * S, 18 * S, 32), M.rubber('#1d1e22')); tyre.rotation.x = Math.PI / 2; tyre.castShadow = true; w.add(tyre);
@@ -766,8 +773,15 @@ const anims = (() => {
     bldc: (g) => { const p = new THREE.Group(); p.position.copy(W(116, 62, 56)); g.add(p); [0, Math.PI].forEach((a) => { const b = new THREE.Mesh(new THREE.BoxGeometry(80 * S, 2 * S, 14 * S), M.plastic('#e8eaed', 0.4)); b.position.x = Math.cos(a) * 40 * S; b.rotation.x = 0.25 * (a ? -1 : 1); b.castShadow = true; p.add(b); }); return (t) => { p.rotation.y = t * 38; }; },
     nema17: (g) => { const p = new THREE.Group(); p.position.copy(W(150, 112, 74)); g.add(p); const f = new THREE.Mesh(new THREE.BoxGeometry(46 * S, 6 * S, 8 * S), M.plastic('#e5484d', 0.4)); f.position.x = 20 * S; p.add(f); return (t) => { const k = t % 4; p.rotation.y = -(k < 2 ? Math.floor(k * 25) : Math.floor((4 - k) * 25)) * Math.PI / 25; }; },
     sg90: (g) => servoArm(g, [80, 18, 104, 70], 40), mg996: (g) => servoArm(g, [84, 16, 116, 80], 48),
-    cyl: (g) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(6 * S, 6 * S, 70 * S, 20), M.metal('#e8ecef', 0.15)); r.rotation.z = Math.PI / 2; g.add(r); const tip = new THREE.Mesh(rbox(18, 24, 24, 2), M.metal('#8f969d', 0.35)); g.add(tip); return (t) => { const e = (1 - Math.cos(t * Math.PI * 0.7)) / 2 * 80; r.position.copy(W(300 + e / 2 - 0, 28, 54)); r.scale.y = Math.max(0.01, e / 70); tip.position.copy(W(309 + e, 28, 54)); }; },
-    motor3: (g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(10 * S, 26 * S, 4 * S), M.plastic('#e5484d')); const p = new THREE.Group(); p.position.copy(W(262, 52, 96)); p.add(k); g.add(p); return (t) => { p.rotation.x = t * 20; }; },
+    cyl: (g) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(6 * S, 6 * S, 70 * S, 20), M.metal('#e8ecef', 0.15)); r.rotation.z = Math.PI / 2; g.add(r); const tip = new THREE.Mesh(rbox(18, 24, 24, 2), M.metal('#8f969d', 0.35)); g.add(tip); return (t, dt) => { const e = (io() ? ease(g.userData.iid + 'cyl', Q('Q0') ? 1 : 0, dt, 4) : (1 - Math.cos(t * Math.PI * 0.7)) / 2) * 80; r.position.copy(W(300 + e / 2 - 0, 28, 54)); r.scale.y = Math.max(0.01, e / 70); tip.position.copy(W(309 + e, 28, 54)); }; },
+    motor3: (g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(10 * S, 26 * S, 4 * S), M.plastic('#e5484d')); const p = new THREE.Group(); p.position.copy(W(262, 52, 96)); p.add(k); g.add(p); return (t, dt) => { const sp = ease(g.userData.iid + 'sp', Q('Q0') ? 1 : 0, dt, 1.5); keep[g.userData.iid + 'a'] = (keep[g.userData.iid + 'a'] || 0) + dt * 20 * sp; p.rotation.x = keep[g.userData.iid + 'a']; }; },
+    plc: (g) => { const L = []; for (let k = 0; k < 4; k++) { L.push(['I' + k, dot(g, 144 + k * 38, 32, 47, 5, '#3ddc84')]); L.push(['Q' + k, dot(g, 88 + k * 38, 178, 47, 5, '#ffb020')]); } return () => L.forEach(([n, m]) => { m.visible = !!(io() && io()[n]); }); },
+    contactor: (g) => { const m = box(g, 82, 92, 26, 14, 8, 84, glowM('#3ddc84'), 2); return () => { const on = Q('Q0'); m.visible = on; }; },
+    valve: (g) => { const m = dot(g, 84, 92, 74, 6, '#ffb020'); return () => { m.visible = Q('Q0'); }; },
+    indpnp: (g) => { const led = dot(g, 110, 38, 27, 5, '#ffb020'); const part = box(g, 236, 14, 40, 48, 30, 2, M.metal('#b9c0c7', 0.3), 3); return (t, dt) => { const on = !!(io() && io().I0); led.visible = on; part.position.x = ease(g.userData.iid + 'p', on ? 256 : 330, dt, 6) * S; part.visible = part.position.x < 3.2; }; },
+    pbstart: (g) => { const r = ring(g, 75, 36, 32, 34); return () => { r.visible = held(g.userData.iid); }; },
+    pbstop: (g) => { const r = ring(g, 75, 36, 32, 34); return () => { r.visible = held(g.userData.iid); }; },
+    estop: (g) => { const r = ring(g, 80, 50, 40, 48); return () => { r.visible = held(g.userData.iid); }; },
     hcsr04: (g) => { const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(20 * S, 1.2 * S, 8, 32, Math.PI), new THREE.MeshBasicMaterial({ color: '#5ad1ff', transparent: true, toneMapped: false })); r.position.copy(W(110, 40, -10)); g.add(r); return r; }); return (t) => rings.forEach((r, i) => { const k = (t * 1.2 + i / 3) % 1; r.scale.setScalar(0.5 + k * 3); r.position.z = (-10 - k * 90) * S; r.material.opacity = 1 - k; r.rotation.x = Math.PI / 2; r.rotation.z = Math.PI; }); }
   };
   function servoArm(g, [x, y, w, d], h) {
@@ -780,6 +794,7 @@ const anims = (() => {
     list = [];
     if (!st.running) return;
     root.children.forEach((g) => { const p = st.parts.find((o) => o.iid === g.userData.iid); if (p && DEF[p.pid]) list.push(DEF[p.pid](g)); });
+    list.forEach((f) => f((performance.now() - (t0 || performance.now())) / 1000, 0.016));
     if (!t0) t0 = performance.now();
   }
   function step() {

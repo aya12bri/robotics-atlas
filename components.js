@@ -192,6 +192,7 @@
         connect: (a, b) => { connect(a, b); pending = null; render(); },
         bend: (i, pt, end) => { const w = wires[i]; if (!w) return; if (!end && !bendHist) { hist.push(wires.map((x) => x.slice())); bendHist = true; } wires[i] = [w[0], w[1], pt]; if (end) { bendHist = false; save(); } render(); },
         remove: (i) => { hist.push(wires.slice()); wires = wires.filter((_, j) => j !== i); save(); render(); },
+        press: (iid) => press(iid),
         move: (iid, x, y) => { const p = partOf(iid); if (p) { p.x = Math.max(-40, x); p.y = Math.max(-40, y); save(); render(); } },
         pending: (k) => { pending = k; render(); }
       };
@@ -201,20 +202,47 @@
       addSel.innerHTML = D.CATS.map((c) => `<optgroup label="${esc(tx(c.n))}">${D.PARTS.filter((p) => p.cat === c.id).map((p) => `<option value="${p.id}">${esc(tx(p.n))}</option>`).join('')}</optgroup>`).join('');
 
       // ---------------- simulate: power the circuit and show what it does (or why it does not work)
-      let running = false, simRes = null;
+      let running = false, simRes = null, io = null, ioTimer = 0;
+      // ---------------- the PLC programs of the automation exercises: inputs the visitor acts on, and the logic that sets the outputs
+      // push: held while pressed (a short pulse), toggle: stays until clicked again; nc: the input is ON at rest (normally closed contact)
+      const PLC = {
+        plc1: { inputs: [{ iid: 'sen', in: 'I0', kind: 'toggle', t: L('Metal part in front of the sensor', 'Pièce métallique devant le capteur') }, { iid: 'pb', in: 'I1', kind: 'push', t: L('Press the green button', 'Appuyer sur le bouton vert') }],
+          logic: (v) => { v.Q0 = v.I0 || v.I1; }, say: (v) => (v.Q0 ? L('Q0 = 1: the green light is on.', 'Q0 = 1 : le voyant vert est allumé.') : L('Q0 = 0: the light is off. Act on an input.', 'Q0 = 0 : le voyant est éteint. Agissez sur une entrée.')) },
+        plc2: { inputs: [{ iid: 'start', in: 'I0', kind: 'push', t: L('Start (green)', 'Marche (vert)') }, { iid: 'stop', in: 'I1', kind: 'push', nc: true, t: L('Stop (red, NC)', 'Arrêt (rouge, NF)') }, { iid: 'es', in: 'I2', kind: 'toggle', nc: true, t: L('Emergency stop (latching)', 'Arrêt d\'urgence (accrochage)') }],
+          logic: (v) => { v.M = (v.M || v.I0) && v.I1 && v.I2; v.Q0 = v.M; },
+          say: (v) => (!v.I2 ? L('Emergency stop pressed: Q0 = 0, the motor cannot start. Release it to restart.', 'Arrêt d\'urgence enfoncé : Q0 = 0, le moteur ne peut pas démarrer. Déverrouillez-le pour redémarrer.') : v.Q0 ? L('Q0 = 1: the contactor is closed, the motor runs. It keeps running when you release Start (self-holding).', 'Q0 = 1 : le contacteur est fermé, le moteur tourne. Il continue quand on relâche Marche (auto-maintien).') : L('Q0 = 0: the motor is stopped. Press Start.', 'Q0 = 0 : le moteur est arrêté. Appuyez sur Marche.')) },
+        pneu: { inputs: [], auto: 2000, logic: (v) => {}, say: (v) => (v.Q0 ? L('Q0 = 1: the valve coil is on, air goes to port 1, the cylinder goes out.', 'Q0 = 1 : la bobine du distributeur est alimentée, l\'air va à l\'orifice 1, le vérin sort.') : L('Q0 = 0: the spring brings the valve back, air goes to port 2, the cylinder goes in.', 'Q0 = 0 : le ressort ramène le distributeur, l\'air va à l\'orifice 2, le vérin rentre.')) }
+      };
+      function ioEval() {
+        const P = PLC[ex && ex.id]; if (!P || !io) return;
+        P.inputs.forEach((d) => { const act = d.kind === 'push' ? io.pressed.has(d.iid) : io.latched.has(d.iid); io[d.in] = d.nc ? !act : act; });
+        P.logic(io);
+      }
+      function ioStart() {
+        clearInterval(ioTimer); io = null;
+        const P = PLC[ex && ex.id]; if (!P) return;
+        io = { pressed: new Set(), latched: new Set() }; ioEval();
+        if (P.auto) ioTimer = setInterval(() => { if (!running) return clearInterval(ioTimer); io.Q0 = !io.Q0; render(); }, P.auto);
+      }
+      function press(iid) {
+        const P = PLC[ex && ex.id], d = P && P.inputs.find((x) => x.iid === iid); if (!d || !io) return false;
+        if (d.kind === 'toggle') { if (io.latched.has(iid)) io.latched.delete(iid); else io.latched.add(iid); }
+        else { io.pressed.add(iid); setTimeout(() => { if (!io) return; io.pressed.delete(iid); ioEval(); render(); }, 700); }
+        ioEval(); render(); return true;
+      }
       const runBtn = () => { const b = B.querySelector('[data-act="run"]'); if (b) { b.textContent = running ? L('■ Stop', '■ Arrêter') : L('▶ Simulate', '▶ Simuler'); b.classList.toggle('on', running); } };
       function simulate() {
-        if (running) { running = false; simRes = null; render(); return; }
+        if (running) { running = false; simRes = null; io = null; clearInterval(ioTimer); render(); return; }
         const errs = result.issues.filter((i) => i.sev === 'err').sort((x, y) => (/short|court/i.test(y.msg[0]) ? 1 : 0) - (/short|court/i.test(x.msg[0]) ? 1 : 0));   // a short circuit first
         const goals = ex ? ex.goals.filter(([t, f]) => { try { return !f(result.S); } catch (e) { return true; } }) : [];
         if (!wires.length) simRes = { k: 'idle', m: L('Nothing to power: draw the wires first.', 'Rien à alimenter : tirez d\'abord les fils.') };
         else if (errs.length) { simRes = { k: 'fail', m: L('Power on… and it fails: ', 'Mise sous tension… et ça grille : ') + errs[0].msg[FR ? 1 : 0] }; if (window.RA_B3 && view === '3d') window.RA_B3.boom(); snd.zap(1); }
         else if (goals.length) simRes = { k: 'idle', m: L('Power on: nothing dangerous, but nothing happens yet. Missing: ', 'Sous tension : rien de dangereux, mais il ne se passe rien. Il manque : ') + tx(goals[0][0]) + '.' };
-        else { running = true; simRes = { k: 'ok', m: ex ? tx(ex.run) : L('Powered with no error: every part works.', 'Sous tension sans erreur : chaque composant fonctionne.') }; }
+        else { running = true; ioStart(); simRes = { k: 'ok', m: ex ? tx(ex.run) : L('Powered with no error: every part works.', 'Sous tension sans erreur : chaque composant fonctionne.') }; }
         render();
       }
       function save() {
-        running = false; simRes = null; st[ex ? ex.id : 'free'] = { parts: parts.map((p) => [p.iid, p.pid, Math.round(p.x), Math.round(p.y)]), wires }; st.last = ex ? ex.id : 'free'; store.set(SAVE, st); }
+        running = false; simRes = null; io = null; clearInterval(ioTimer); st[ex ? ex.id : 'free'] = { parts: parts.map((p) => [p.iid, p.pid, Math.round(p.x), Math.round(p.y)]), wires }; st.last = ex ? ex.id : 'free'; store.set(SAVE, st); }
       function load(id) {
         ex = D.EX.find((x) => x.id === id) || null;
         const saved = st[ex ? ex.id : 'free'];
@@ -222,7 +250,7 @@
         const src = saved && saved.parts && (!ex || saved.parts.length === base.length) ? saved.parts : base;
         parts = src.map(([iid, pid, x, y]) => ({ iid, pid, x, y })).filter((p) => D.byId[p.pid]);
         wires = (saved && saved.wires) || [];
-        sel.value = ex ? ex.id : 'free'; pending = null; hist = []; running = false; simRes = null;
+        sel.value = ex ? ex.id : 'free'; pending = null; hist = []; running = false; simRes = null; io = null; clearInterval(ioTimer);
         addBox.hidden = !!ex;
         brief.innerHTML = ex ? `<p><span class="cp-lv">${lvName[ex.lv - 1]}</span> ${esc(tx(ex.d))}</p>${(ex.les || []).length ? `<p class="cp-les">📘 ${L('Course', 'Cours')} : ${ex.les.map(([h, t]) => `<a href="${FR ? h.replace('.html', '-fr.html') : h}">${esc(tx(t))}</a>`).join(' · ')}</p>` : ''}` : `<p>${L('Add the parts you want and wire them: every connection is checked as on the exercises. Try your own ideas and your own mistakes.', 'Ajoutez les pièces que vous voulez et câblez-les : chaque connexion est vérifiée comme dans les exercices. Essayez vos idées et vos propres erreurs.')}</p>`;
         if (current === 'bench') render();
@@ -252,7 +280,7 @@
           const bad = new Set(); result.issues.forEach((i) => { if (i.sev === 'err') i.pins.forEach((k) => bad.add(k)); });
           svg.setAttribute('hidden', ''); b3.hidden = false; hint.textContent = HINT3;
           if (!mounted) { window.RA_B3.mount(b3, Object.assign({ surface, labels: { '34': '3/4', top: L('Top', 'Dessus'), front: L('Front', 'Face'), fit: L('Re-centre', 'Recentrer') } }, api3)); mounted = true; }
-          window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, running, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
+          window.RA_B3.update({ parts, wires, bad, wired: result.wiredPins, pending, D, movable: true, running, io, frameKey: (ex ? ex.id : 'free') + ':' + parts.length,
             colorOf: (q) => pinColor(q), wireColor: (a, b) => KCOL[wireFam(a, b)] });
           renderChecks(); return;
         }
@@ -334,12 +362,16 @@
         const goals = ex ? ex.goals.map(([t, f]) => { let ok = false; try { ok = !!f(result.S); } catch (e) { ok = false; } return [t, ok]; }) : [];
         const done = ex && goals.every((g) => g[1]) && !errs.length; runBtn();
         const item = (i) => `<li class="${i.sev}" data-pins="${esc(i.pins.join(' '))}">${esc(i.msg[FR ? 1 : 0])}</li>`;
-        checks.innerHTML = (simRes ? `<p class="cp-sim ${simRes.k}">${simRes.k === 'ok' ? '⚡ ' : simRes.k === 'fail' ? '💥 ' : '⏸ '}${esc(simRes.m)}</p>` : '') + (ex ? `<h3>${L('Goals', 'Objectifs')} <small>${goals.filter((g) => g[1]).length}/${goals.length}</small></h3><ul class="cp-goals">${goals.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(tx(t))}</li>`).join('')}</ul>` : '')
+        const P = running && io && PLC[ex && ex.id];
+        const plc = P ? `<div class="cp-plc">${P.inputs.length ? `<p class="cp-plc-h">${L('Act on the inputs (here or by clicking the part in 3D):', 'Agissez sur les entrées (ici ou en cliquant la pièce en 3D) :')}</p><div class="cp-plc-b">${P.inputs.map((d) => `<button type="button" data-press="${d.iid}" class="${io.pressed.has(d.iid) || io.latched.has(d.iid) ? 'on' : ''}">${esc(d.t)}</button>`).join('')}</div>` : ''}
+          <p class="cp-io">${['I0', 'I1', 'I2', 'I3'].map((n) => `<span class="${io[n] ? 'on' : ''}">${n}</span>`).join('')}<b>→</b>${['Q0', 'Q1', 'Q2', 'Q3'].map((n) => `<span class="q ${io[n] ? 'on' : ''}">${n}</span>`).join('')}</p><p class="cp-plc-say">${esc(P.say(io))}</p></div>` : '';
+        checks.innerHTML = (simRes ? `<p class="cp-sim ${simRes.k}">${simRes.k === 'ok' ? '⚡ ' : simRes.k === 'fail' ? '💥 ' : '⏸ '}${esc(simRes.m)}</p>` : '') + plc + (ex ? `<h3>${L('Goals', 'Objectifs')} <small>${goals.filter((g) => g[1]).length}/${goals.length}</small></h3><ul class="cp-goals">${goals.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(tx(t))}</li>`).join('')}</ul>` : '')
           + (done ? `<p class="cp-win">${L('Well done: every goal is reached and nothing is dangerous.', 'Bravo : tous les objectifs sont atteints et rien n\'est dangereux.')}${warns.length ? ' ' + L('Read the remarks below: they are good practice.', 'Lisez les remarques ci-dessous : ce sont de bonnes pratiques.') : ''}</p>` : '')
           + `<h3>${L('Checks', 'Vérifications')}</h3>`
           + (wires.length ? (errs.length || warns.length ? `<ul class="cp-issues">${errs.map(item).join('')}${warns.map(item).join('')}</ul>` : `<p class="cp-ok">${L('No problem found in these connections.', 'Aucun problème trouvé dans ces connexions.')}</p>`) : `<p class="cp-muted">${L('No wire yet. Start with the power: + then −.', 'Aucun fil pour l\'instant. Commencez par l\'alimentation : + puis −.')}</p>`);
       }
       checks.addEventListener('click', (e) => {
+        const pb = e.target.closest('[data-press]'); if (pb) { press(pb.dataset.press); return; }
         const li = e.target.closest('li[data-pins]'); if (!li) return;
         const ks = li.dataset.pins.split(' ').filter(Boolean);
         svg.querySelectorAll('.cp-pin.hl').forEach((c) => c.classList.remove('hl'));
