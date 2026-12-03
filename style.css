@@ -2555,3 +2555,10 @@ body.compare { --cmpw: 1120px; }
 .pl-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .pl-btns .btn.sm { padding: 0.4rem 0.85rem; font-size: 0.84rem; touch-action: none; user-select: none; -webkit-user-select: none; }
 .pl-btns .btn.pl-hold.on { background: color-mix(in srgb, var(--good) 28%, var(--surface)); border-color: var(--good); transform: translateY(1px); }
+/* ---------- industrial networks labs (learn-net-widgets.js): OPC UA address space ---------- */
+.ua-tree { display: grid; gap: 2px; padding: 0.5rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); max-height: 15rem; overflow: auto; }
+.ua-node { text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 0.2rem 0.5rem; font: 0.84rem var(--mono); color: var(--text); cursor: pointer; }
+.ua-node small { color: var(--muted); font-size: 0.72rem; }
+.ua-node:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ua-node.on { background: color-mix(in srgb, var(--btn) 18%, transparent); font-weight: 700; }
+.ua-node.ua-object { color: var(--muted); } .ua-node.ua-method { color: var(--accent); }
