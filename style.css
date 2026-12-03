@@ -2277,7 +2277,7 @@ body.compare { --cmpw: 1120px; }
 /* ------------------------------------------------------------------ components.html: catalogue, part sheets, wiring bench, rules */
 .cp-page { padding-bottom: 3rem; }
 .cp-page .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.cp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 1.4rem 0 1.2rem; }
+.cp-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 1.4rem 0 1.2rem; }
 .cp-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.75rem 0.9rem; min-height: 0; border-radius: 12px; background: var(--surface); color: var(--text); border: 1.5px solid var(--border); cursor: pointer; font: inherit; }
 .cp-tabs button:hover { border-color: var(--accent); background: var(--surface); }
 .cp-tabs button[aria-selected='true'] { border-color: var(--btn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--btn) 22%, transparent); }
@@ -2409,4 +2409,21 @@ body.compare { --cmpw: 1120px; }
 .cp-rules strong { font-size: 1.02rem; } .cp-rules p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 .cp-rlead .btn { cursor: pointer; }
 @media (max-width: 980px) { .cp-bmain { grid-template-columns: 1fr; } .cp-checks { position: static; max-height: none; } }
+@media (max-width: 900px) { .cp-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .cp-tabs { grid-template-columns: 1fr; } .cp-tabs small { display: none; } .cp-sheet-grid { grid-template-columns: 1fr; } .cp-sheet-in { padding: 0 0.9rem 1rem; } .cp-sheet header { margin: 0 -0.9rem; padding-left: 0.9rem; } }
+
+/* components: PLCs and industrial networks tab */
+.cp-pane[data-pane="auto"] h3 { margin: 1.6rem 0 0.6rem; }
+.cp-pyr { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; max-width: 46rem; }
+.cp-pyr li { display: grid; grid-template-columns: 2rem 1fr; gap: 0 0.7rem; align-items: center; padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); margin-inline: calc((4 - var(--k)) * 0.9rem); }
+.cp-pyr b { grid-row: span 2; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--btn); color: var(--btn-ink); font-family: var(--mono); }
+.cp-pyr small { color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
+.cp-tw { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.cp-tab { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 46rem; }
+.cp-tab th, .cp-tab td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+.cp-tab th { background: var(--surface); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.cp-tab tr:last-child td { border-bottom: 0; }
+.cp-tab small { color: var(--muted); }
+.cp-tab code { font-size: 0.82rem; }
+.cp-link { background: none; border: 0; padding: 0; color: var(--accent, #3b82f6); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; text-align: left; }
+.cp-pane[data-pane="auto"] .btn { cursor: pointer; margin: 0.2rem 0.3rem 0.2rem 0; }

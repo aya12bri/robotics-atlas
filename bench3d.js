@@ -272,6 +272,8 @@ const MODELS = {
   // ---------------- industrial
   psu24: din({ hi: 70, col: '#596067' }),
   plc: din({ hi: 76, col: '#3b4046', band: 40, extra: [(c) => { box(c.g, 26, 60, 120, 56, 3, 76, M.plastic('#1f2a1f', 0.4), 2); decal(c.g, c.T, 27, 61, 118, 54, 79.2, c.top); }] }),
+  logo: din({ hi: 70, col: '#dfe2e5', band: 44 }), s71200: din({ hi: 80, col: '#3b4046', band: 44 }), m221: din({ hi: 74, col: '#eceef0', band: 44 }), micro850: din({ hi: 74, col: '#34383d', band: 44 }),
+  vfd: din({ hi: 120, col: '#2a2d31', band: 50 }), hmi: din({ hi: 34, col: '#1d1f23' }), ethsw: din({ hi: 62, col: '#4a5159' }), iolink: din({ hi: 36, col: '#2b2f33' }), safety: din({ hi: 62, col: '#f2c01a' }),
   irelay: din({ hi: 56, col: '#5c636a', extra: [(c) => { box(c.g, 28, 92, 84, 80, 34, 56, M.glass('#c9d6e4', 0.45), 4); box(c.g, 38, 102, 64, 56, 26, 58, M.plastic('#2a2b30', 0.5), 3); decal(c.g, c.T, 39, 103, 62, 54, 84.2, c.top); }] }),
   contactor: din({ hi: 84, col: '#5c636a' }),
   indpnp: (c) => prox(c, '#2f6fd6'), indnpn: (c) => prox(c, '#3a3c42'),
