@@ -2364,6 +2364,22 @@ body.compare { --cmpw: 1120px; }
 .cp-wire:hover .cp-wline { stroke-width: 6.5; } .cp-wire:hover .cp-wshadow { stroke: rgba(255, 214, 10, 0.55); stroke-width: 11; transform: none; }
 .cp-wire.bad .cp-wline { animation: cp-blink 1s ease-in-out infinite; }
 @keyframes cp-blink { 50% { opacity: 0.35; } }
+.cp-run { background: linear-gradient(180deg, #2fb36a, #1f8f52); color: #fff; } .cp-run.on { background: linear-gradient(180deg, #e5484d, #c62a31); }
+.cp-sim { margin: 0 0 0.9rem; padding: 0.6rem 0.75rem; border-radius: 10px; font-weight: 600; line-height: 1.45; border-left: 4px solid; }
+.cp-sim.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.cp-sim.fail { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.cp-sim.idle { border-color: #e0a100; background: color-mix(in srgb, #e0a100 12%, transparent); }
+.cp-plc { margin: 0 0 1rem; padding: 0.6rem 0.7rem; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.cp-plc-h { margin: 0 0 0.4rem; font-size: 0.84rem; color: var(--muted); }
+.cp-plc-b { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem; }
+.cp-plc-b button { min-height: 0; padding: 0.4rem 0.7rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600; background: var(--surface); color: var(--text); border: 1.5px solid var(--border); cursor: pointer; }
+.cp-plc-b button.on { border-color: #e0a100; background: color-mix(in srgb, #ffd60a 25%, var(--surface)); }
+.cp-io { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0 0 0.4rem; font-family: var(--mono); font-size: 0.78rem; }
+.cp-io span { padding: 0.12rem 0.4rem; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+.cp-io span.on { background: #2fb36a; border-color: #2fb36a; color: #fff; } .cp-io span.q.on { background: #e08a00; border-color: #e08a00; }
+.cp-io b { color: var(--muted); padding: 0 0.2rem; }
+.cp-plc-say { margin: 0; font-weight: 600; font-size: 0.9rem; }
+.cp-les { margin-top: 0.4rem !important; font-size: 0.9rem; }
 .cp-sparks { pointer-events: none; }
 .cp-spark { stroke: #ffd36b; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 4px #ff8a1f); opacity: 0; stroke-dasharray: 14 60; animation: cp-spark 0.7s ease-out infinite; }
 .cp-flash { fill: #ffcf5a; opacity: 0; filter: blur(4px); animation: cp-flash 1.6s ease-out infinite; }

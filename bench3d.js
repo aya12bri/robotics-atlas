@@ -400,7 +400,7 @@ function mount(el, a) {
   new ResizeObserver(resize).observe(host); resize();
   sparks.init();
   (function loop(t) { requestAnimationFrame(loop); if (!host.offsetParent) return;                               // hidden (2D view): nothing to draw
-    const moving = tween(), sp = sparks.step(t || 0); if (controls.update() || need || moving || sp) { need = false; renderer.render(scene, camera); } })(0);
+    const moving = tween(), sp = sparks.step(t || 0), an = anims.step(); if (controls.update() || need || moving || sp || an) { need = false; renderer.render(scene, camera); } })(0);
 }
 function render() { need = true; }
 function resize() { const w = host.clientWidth || 800, h = host.clientHeight || 500; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); render(); }
@@ -542,6 +542,7 @@ function update(st) {
     });
   });
   lastPins = pinWorld;
+  anims.build(st);
   sparks.sites(st.bad, pinWorld);
   // the jumper wires: a plug at each end, a cable that rises from it, passes over the parts and comes down on the other side
   st.wires.forEach((w, i) => {
@@ -551,17 +552,19 @@ function update(st) {
     const g = new THREE.Group(); root.add(g);
     const a = plugAt(g, A.A, col), b = plugAt(g, B.A, col);
     const dist = a.p.distanceTo(b.p), over = heightAlong(a.p, b.p);
-    const lift = Math.max(a.p.y, b.p.y, over + 0.2) + 0.1 + Math.min(0.8, dist * 0.07);
+    const lift = Math.max(a.p.y, b.p.y, over + 0.18) + 0.06 + Math.min(0.55, dist * 0.05);
     const k = Math.min(0.45, 0.14 + dist * 0.06);
     const a1 = a.p.clone().add(a.d.clone().multiplyScalar(k)), b1 = b.p.clone().add(b.d.clone().multiplyScalar(k));
     a1.y = Math.max(a1.y, a.p.y + 0.04); b1.y = Math.max(b1.y, b.p.y + 0.04);
     const mid = a.p.clone().lerp(b.p, 0.5); mid.y = lift;
+    if (w[2]) { mid.set(w[2].x * S, Math.max(0.03, (w[2].h !== undefined ? w[2].h : lift / S) * S), w[2].y * S); }
     const q1 = a1.clone().lerp(mid, 0.5); q1.y = Math.max(q1.y, (a1.y + lift) / 2 + 0.05);
     const q2 = b1.clone().lerp(mid, 0.5); q2.y = Math.max(q2.y, (b1.y + lift) / 2 + 0.05);
     const curve = new THREE.CatmullRomCurve3([a.p, a1, q1, mid, q2, b1, b.p], false, 'centripetal', 0.5);
     const r = air ? 4.2 : mains ? 4.6 : 3.4;
     const m = air ? M.glass('#38bdf8', 0.82) : new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.42, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, envMapIntensity: 0.55, emissive: bad ? '#ff1030' : '#000', emissiveIntensity: bad ? 0.45 : 0 });
     const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 90, r * S, 12, false), m); t.castShadow = true; g.add(t);
+    t.userData.mid = mid.clone();
     g.traverse((o) => { if (o.isMesh) { o.userData.wire = i; wireMeshes.push(o); } });
   });
   // the mat under the parts, the shadows, and the first view
@@ -608,7 +611,7 @@ function highlight(keys) {
 
 // ------------------------------------------------------------------ pointer: wire, unwire, move, or turn the view
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let mode = null, startKey = null, startXY = null, moved = false, temp = null, drag = null;
+let mode = null, startKey = null, startXY = null, moved = false, temp = null, drag = null, bendH = 0.4, bendRaf = 0, lastBend = null;
 const aim = (e) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
 // the pin under the pointer: of all the pins the ray touches, the one whose centre is closest to the ray
 const pickPin = (e) => { aim(e); let best = null, bd = 1e9; ray.intersectObjects(hits, false).forEach((h) => { const d = ray.ray.distanceSqToPoint(h.object.getWorldPosition(V(0, 0, 0))); if (d < bd) { bd = d; best = h; } }); return best; };
@@ -620,7 +623,8 @@ function onDown(e) {
   const h = pickPin(e);
   if (h) { mode = 'wire'; startKey = h.object.userData.key; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); return; }
   const w = pick(e, wireMeshes), b = pick(e, bodies);
-  if (w && (!b || w.distance <= b.distance + 0.02)) { mode = 'unwire'; controls.enabled = false; startKey = w.object.userData.wire; return; }
+  if (w && (!b || w.distance <= b.distance + 0.02)) { mode = 'unwire'; controls.enabled = false; startKey = w.object.userData.wire; const tm = wireMeshes.find((o) => o.userData.wire === startKey && o.userData.mid); bendH = tm ? tm.userData.mid.y : 0.4; renderer.domElement.setPointerCapture(e.pointerId); return; }
+  if (b && state.running && state.io && api.press && api.press(b.object.userData.iid)) { mode = null; startXY = null; return; }
   if (b && state.movable) {
     const iid = b.object.userData.iid, p = state.parts.find((o) => o.iid === iid), at = onPlane(e, 0);
     if (p && at) { mode = 'move'; drag = { p, dx: at.x / S - p.x, dy: at.z / S - p.y }; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); renderer.domElement.style.cursor = 'grabbing'; return; }
@@ -634,6 +638,12 @@ function onMove(e) {
     const A = a.A.hit, B = onPlane(e, A.y) || A;
     if (!temp) { temp = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#ffb400', dashSize: 0.08, gapSize: 0.05, depthTest: false })); temp.renderOrder = 10; scene.add(temp); }
     temp.geometry.setFromPoints([A, B]); temp.computeLineDistances(); render(); return;
+  }
+  if ((mode === 'unwire' || mode === 'bend') && moved) {         // dragging a wire bends it: its middle follows the pointer
+    mode = 'bend'; const at = onPlane(e, bendH); if (!at) return;
+    const pt = { x: Math.round(at.x / S), y: Math.round(at.z / S), h: Math.round(bendH / S) };
+    if (!bendRaf) bendRaf = requestAnimationFrame(() => { bendRaf = 0; api.bend(startKey, pt, false); });
+    lastBend = pt; return;
   }
   if (mode === 'move' && drag) {
     const at = onPlane(e, 0); if (!at) return;
@@ -656,6 +666,7 @@ function onUp(e) {
     if (to && to !== startKey) api.connect(startKey, to);
     else if (!moved) { if (state.pending && state.pending !== startKey) api.connect(state.pending, startKey); else api.pending(state.pending === startKey ? null : startKey); }
   } else if (m === 'unwire') { if (!moved) api.remove(startKey); }
+  else if (m === 'bend') { if (lastBend) api.bend(startKey, lastBend, true); lastBend = null; }
   else if (m === 'move' && drag) { api.move(drag.p.iid, drag.p.x, drag.p.y, true); drag = null; renderer.domElement.style.cursor = 'grab'; }
   else if (m === 'orbit' && !moved && state && state.pending) api.pending(null);
   startXY = null;
@@ -736,7 +747,66 @@ const sparks = (() => {
     heads.geometry.attributes.position.needsUpdate = heads.geometry.attributes.color.needsUpdate = true;
     return true;
   }
-  return { init, sites, step };
+  return { init, sites, step, burst: (p, n, pw) => { if (lines && !still) burst(p, n, pw); } };
 })();
-window.RA_B3 = { mount, update, highlight, screenOf, setSurface, setView, SURFACES: Object.keys(SURF) };
+// ------------------------------------------------------------------ the simulation: what each part does when the circuit works
+// Positions are in the px of the part's drawing (x across, y towards the viewer, z height), like the models.
+const anims = (() => {
+  let list = [];
+  // the PLC exercises give the state of the inputs and outputs (st.io); without it (robot exercises) everything runs
+  const io = () => state && state.io, Q = (k) => !io() || !!io()[k], held = (iid) => !!(io() && io().pressed && io().pressed.has(iid));
+  const keep = {};                                                  // eased values that survive a rebuild of the scene
+  const ease = (k, target, dt, speed) => { const v = keep[k] === undefined ? target : keep[k]; keep[k] = v + (target - v) * Math.min(1, dt * speed); return keep[k]; };
+  const dot = (g, x, y, z, r, on) => { const m = sphere(g, x, y, z, r, glowM(on)); return m; };
+  const ring = (g, x, y, z, r) => { const o = new THREE.Mesh(new THREE.TorusGeometry(r * S, 3 * S, 10, 40), glowM('#ffd60a')); o.rotation.x = Math.PI / 2; o.position.copy(W(x, z, y)); g.add(o); return o; };
+  const glowM = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, toneMapped: false });
+  const DEF = {
+    led: (g) => { const o = sphere(g, 36, 36, 30, 21, glowM('#ff3a3a')); const l = new THREE.PointLight('#ff4040', 0, 1.6, 2); l.position.copy(W(36, 40, 36)); g.add(l); return (t) => { const on = Math.floor(t * 2) % 2 === 0; o.visible = on; l.intensity = on ? 2.2 : 0; }; },
+    lamp: (g) => { const o = sphere(g, 65, 34, 22, 21, glowM('#4dff88'), 0.4); const l = new THREE.PointLight('#4dff88', 1.6, 1.6, 2); l.position.copy(W(65, 40, 34)); g.add(l); return () => { const on = Q('Q0'); o.visible = on; l.intensity = on ? 1.6 : 0; }; },
+    tt: (g) => {                                                    // a wheel on the shaft, turning
+      const w = new THREE.Group(); w.position.copy(W(150, 30, 110)); g.add(w);
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(30 * S, 30 * S, 18 * S, 32), M.rubber('#1d1e22')); tyre.rotation.x = Math.PI / 2; tyre.castShadow = true; w.add(tyre);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(20 * S, 20 * S, 19 * S, 24), M.plastic('#f2c01a', 0.45)); hub.rotation.x = Math.PI / 2; w.add(hub);
+      for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(38 * S, 6 * S, 20 * S), M.plastic('#d9a800')); sp.rotation.z = i * Math.PI / 3; w.add(sp); }
+      return (t) => { w.rotation.z = -t * 9; };
+    },
+    bldc: (g) => { const p = new THREE.Group(); p.position.copy(W(116, 62, 56)); g.add(p); [0, Math.PI].forEach((a) => { const b = new THREE.Mesh(new THREE.BoxGeometry(80 * S, 2 * S, 14 * S), M.plastic('#e8eaed', 0.4)); b.position.x = Math.cos(a) * 40 * S; b.rotation.x = 0.25 * (a ? -1 : 1); b.castShadow = true; p.add(b); }); return (t) => { p.rotation.y = t * 38; }; },
+    nema17: (g) => { const p = new THREE.Group(); p.position.copy(W(150, 112, 74)); g.add(p); const f = new THREE.Mesh(new THREE.BoxGeometry(46 * S, 6 * S, 8 * S), M.plastic('#e5484d', 0.4)); f.position.x = 20 * S; p.add(f); return (t) => { const k = t % 4; p.rotation.y = -(k < 2 ? Math.floor(k * 25) : Math.floor((4 - k) * 25)) * Math.PI / 25; }; },
+    sg90: (g) => servoArm(g, [80, 18, 104, 70], 40), mg996: (g) => servoArm(g, [84, 16, 116, 80], 48),
+    cyl: (g) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(6 * S, 6 * S, 70 * S, 20), M.metal('#e8ecef', 0.15)); r.rotation.z = Math.PI / 2; g.add(r); const tip = new THREE.Mesh(rbox(18, 24, 24, 2), M.metal('#8f969d', 0.35)); g.add(tip); return (t, dt) => { const e = (io() ? ease(g.userData.iid + 'cyl', Q('Q0') ? 1 : 0, dt, 4) : (1 - Math.cos(t * Math.PI * 0.7)) / 2) * 80; r.position.copy(W(300 + e / 2 - 0, 28, 54)); r.scale.y = Math.max(0.01, e / 70); tip.position.copy(W(309 + e, 28, 54)); }; },
+    motor3: (g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(10 * S, 26 * S, 4 * S), M.plastic('#e5484d')); const p = new THREE.Group(); p.position.copy(W(262, 52, 96)); p.add(k); g.add(p); return (t, dt) => { const sp = ease(g.userData.iid + 'sp', Q('Q0') ? 1 : 0, dt, 1.5); keep[g.userData.iid + 'a'] = (keep[g.userData.iid + 'a'] || 0) + dt * 20 * sp; p.rotation.x = keep[g.userData.iid + 'a']; }; },
+    plc: (g) => { const L = []; for (let k = 0; k < 4; k++) { L.push(['I' + k, dot(g, 144 + k * 38, 32, 47, 5, '#3ddc84')]); L.push(['Q' + k, dot(g, 88 + k * 38, 178, 47, 5, '#ffb020')]); } return () => L.forEach(([n, m]) => { m.visible = !!(io() && io()[n]); }); },
+    contactor: (g) => { const m = box(g, 82, 92, 26, 14, 8, 84, glowM('#3ddc84'), 2); return () => { const on = Q('Q0'); m.visible = on; }; },
+    valve: (g) => { const m = dot(g, 84, 92, 74, 6, '#ffb020'); return () => { m.visible = Q('Q0'); }; },
+    indpnp: (g) => { const led = dot(g, 110, 38, 27, 5, '#ffb020'); const part = box(g, 236, 14, 40, 48, 30, 2, M.metal('#b9c0c7', 0.3), 3); return (t, dt) => { const on = !!(io() && io().I0); led.visible = on; part.position.x = ease(g.userData.iid + 'p', on ? 256 : 330, dt, 6) * S; part.visible = part.position.x < 3.2; }; },
+    pbstart: (g) => { const r = ring(g, 75, 36, 32, 34); return () => { r.visible = held(g.userData.iid); }; },
+    pbstop: (g) => { const r = ring(g, 75, 36, 32, 34); return () => { r.visible = held(g.userData.iid); }; },
+    estop: (g) => { const r = ring(g, 80, 50, 40, 48); return () => { r.visible = held(g.userData.iid); }; },
+    hcsr04: (g) => { const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(20 * S, 1.2 * S, 8, 32, Math.PI), new THREE.MeshBasicMaterial({ color: '#5ad1ff', transparent: true, toneMapped: false })); r.position.copy(W(110, 40, -10)); g.add(r); return r; }); return (t) => rings.forEach((r, i) => { const k = (t * 1.2 + i / 3) % 1; r.scale.setScalar(0.5 + k * 3); r.position.z = (-10 - k * 90) * S; r.material.opacity = 1 - k; r.rotation.x = Math.PI / 2; r.rotation.z = Math.PI; }); }
+  };
+  function servoArm(g, [x, y, w, d], h) {
+    const p = new THREE.Group(); p.position.copy(W(x + w * 0.67, h + 18, y + d / 2)); g.add(p);
+    const a = new THREE.Mesh(rbox(70, 12, 5, 4), M.plastic('#e5484d', 0.4)); a.position.x = 30 * S; a.castShadow = true; p.add(a);
+    return (t) => { p.rotation.y = Math.sin(t * 1.6) * 1.3; };
+  }
+  let t0 = 0, last = 0;
+  function build(st) {
+    list = [];
+    if (!st.running) return;
+    root.children.forEach((g) => { const p = st.parts.find((o) => o.iid === g.userData.iid); if (p && DEF[p.pid]) list.push(DEF[p.pid](g)); });
+    list.forEach((f) => f((performance.now() - (t0 || performance.now())) / 1000, 0.016));
+    if (!t0) t0 = performance.now();
+  }
+  function step() {
+    if (!list.length) { t0 = 0; return false; }
+    const now = performance.now(), t = (now - t0) / 1000, dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
+    list.forEach((f) => f(t, dt)); return true;
+  }
+  return { build, step };
+})();
+// a big burst of sparks on every wrong pin (when a simulation fails)
+function boom() { Object.keys(lastPins).forEach((k) => { if (state && state.bad.has(k)) sparks.burst(lastPins[k].A.hit.clone(), 160, 3.6); }); }
+// the screen point of the middle of a wire (for the tests of the page)
+function wireScreen(i) { const t = wireMeshes.find((o) => o.userData.wire === i && o.userData.mid); if (!t) return null; const v = t.userData.mid.clone().project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
+window.RA_B3 = { mount, update, highlight, screenOf, wireScreen, setSurface, setView, boom, SURFACES: Object.keys(SURF) };
 window.dispatchEvent(new Event('ra-b3-ready'));

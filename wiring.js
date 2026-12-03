@@ -143,7 +143,7 @@
     // ---------------------------------------------------------------- 3. signals: common ground, logic levels, buses, PWM
     Object.values(M1).forEach((n) => {
       const sig = n.filter((q) => LOGIC.has(q.k));
-      if (sig.length < 2 && !(sig.length && n.some((q) => q.k === 'vout' || q.k === 'vin'))) return;
+      if (sig.length < 2 && !(sig.length && n.some((q) => q.k === 'vout' || q.k === 'vin' || q.k === 'gnd'))) return;
       // common ground between the parts that exchange this signal
       const ps = [...new Set(sig.map((q) => q.iid))];
       for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
@@ -203,6 +203,14 @@
         if (bad && !n.some((o) => o.k === 'pwmout' || (o.k === 'io' && (o.pwm || o.mux)))) add('warn', `${who(q.key)[0]} needs a PWM signal, and ${bad.id} of ${name(bad.iid)[0]} has no hardware PWM. Use a pin marked ~.`, `${who(q.key)[1]} a besoin d'un signal PWM, et ${bad.id} de ${name(bad.iid)[1]} n'a pas de PWM matériel. Utilisez une broche marquée ~.`, [q.key, bad.key]);
       });
       // an input-only pin used as an output; the USB serial pins of the Uno
+      // two pins of the same board on one wire: when one is HIGH and the other LOW, the board shorts itself
+      const byPart = {}; n.filter((q) => q.k === 'io' && !q.shift).forEach((q) => { (byPart[q.iid] = byPart[q.iid] || []).push(q); });
+      Object.values(byPart).forEach((qs) => { if (qs.length > 1) add('err', `Short circuit: ${qs.map((q) => q.id).join(' and ')} of ${name(qs[0].iid)[0]} are joined. As soon as one is HIGH (5 V) and the other LOW (0 V), current flows straight from one pin into the other and both can burn. One wire per pin.`, `Court-circuit : ${qs.map((q) => q.id).join(' et ')} de ${name(qs[0].iid)[1]} sont reliées. Dès que l'une est à l'état HAUT (5 V) et l'autre BAS (0 V), le courant passe directement d'une broche à l'autre et les deux peuvent griller. Un seul fil par broche.`, qs.map((q) => q.key), 'pp' + qs.map((q) => q.key).sort()); });
+      // a pin wired straight to a supply or to ground: a short as soon as the program drives it the other way
+      n.filter((q) => q.k === 'io' && !q.shift).forEach((q) => {
+        const sup = n.find((o) => o.k === 'vout' && live.has(o.key)), gnd = n.find((o) => o.k === 'gnd');
+        if (sup || gnd) add('err', `${who(q.key)[0]} is wired straight to ${sup ? who(sup.key)[0] : 'GND'}: if the program drives it ${sup ? 'LOW' : 'HIGH'}, it is a short circuit. Put a resistor, a LED with its resistor or a button in between.`, `${who(q.key)[1]} est reliée directement à ${sup ? who(sup.key)[1] : 'GND'} : si le programme la met à l'état ${sup ? 'BAS' : 'HAUT'}, c'est un court-circuit. Mettez une résistance, une LED avec sa résistance ou un bouton entre les deux.`, [q.key, (sup || gnd).key], 'pd' + q.key);
+      });
       n.filter((q) => q.k === 'in' && q.P.usb).forEach((q) => { if (n.some((o) => o.iid !== q.iid && ['in', 'pwmin', 'rx'].includes(o.k))) add('err', `${who(q.key)[0]} is an input only: it cannot drive ${name(n.find((o) => o.iid !== q.iid && ['in', 'pwmin', 'rx'].includes(o.k)).iid)[0]}.`, `${who(q.key)[1]} est une entrée seulement : elle ne peut pas commander ${name(n.find((o) => o.iid !== q.iid && ['in', 'pwmin', 'rx'].includes(o.k)).iid)[1]}.`, [q.key]); });
       n.filter((q) => q.P.id === 'uno' && (q.id === 'D0' || q.id === 'D1')).forEach((q) => { if (!n.some((o) => o.k === 'tx' || o.k === 'rx')) add('warn', `${q.id} is the USB serial port of the Uno: anything on it can block uploads. Prefer another pin.`, `${q.id} est le port série USB de l'Uno : ce qui est dessus peut bloquer le téléversement. Préférez une autre broche.`, [q.key]); });
       // a logic pin tied straight to ground or to a supply that does not match
