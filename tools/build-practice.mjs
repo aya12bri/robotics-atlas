@@ -18,7 +18,8 @@ const I = {
   drive: '<rect x="5" y="7" width="14" height="10" rx="2"/><path d="M3 9v6M21 9v6M9 7V5M15 7V5"/><circle cx="12" cy="12" r="1.6"/>',
   python: '<path d="M12 3c-4 0-4 1.6-4 3v2h4.5v1H6c-2 0-3 1.4-3 3.5S4 16 6 16h2v-2.5C8 12 9 11 10.5 11h3c1.4 0 2.5-1 2.5-2.5V6c0-1.6-1.4-3-4-3z"/><path d="M12 21c4 0 4-1.6 4-3v-2h-4.5v-1H18c2 0 3-1.4 3-3.5S20 8 18 8h-2v2.5c0 1.5-1 2.5-2.5 2.5h-3C9.1 13 8 14 8 15.5V18c0 1.6 1.4 3 4 3z"/>',
   project: '<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2M4 12h16"/>',
-  ops: '<path d="M4 20h16M6 20V10l4 3V10l4 3V6l4 3v11"/>'
+  ops: '<path d="M4 20h16M6 20V10l4 3V10l4 3V6l4 3v11"/>',
+  wire: '<rect x="3" y="4" width="6" height="7" rx="1.5"/><rect x="15" y="13" width="6" height="7" rx="1.5"/><path d="M9 7.5h3a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2"/>'
 };
 const LV = [['Beginner', 'Débutant'], ['Intermediate', 'Intermédiaire'], ['Advanced', 'Avancé']];
 // three steps, from playing to building real robots. Each tool: [href, icon, colour, [name EN, FR], [what you do EN, FR], level 1-3, minutes, preview]
@@ -45,6 +46,7 @@ const STEPS = [
     { w: 'dls', t: ['Taming a singularity: the damped inverse', 'Apprivoiser une singularité : l\'inverse amorti'], d: ['Drive the arm through a singularity with and without damping, and compare the joint speeds.', 'Faites passer le bras par une singularité avec et sans amortissement, et comparez les vitesses articulaires.'], href: 'learn-singularities.html#l8', lesson: ['Singularities, lesson 8: the damped inverse', 'Singularités, leçon 8 : l\'inverse amorti'], lv: 3, min: 10 }
   ]],
   ['make', ['Code and make', 'Coder et fabriquer'], ['Real code and real robots, step by step, up to a finished project.', 'Du vrai code et de vrais robots, étape par étape, jusqu\'à un projet terminé.'], [
+    ['components.html', 'wire', '#e5484d', ['Components and wiring', 'Composants et câblage'], ['56 real parts, from the ESP32 to the PLC, and a wiring bench that checks every wire: voltages, current, grounds, buses, 24 V and air.', '56 vraies pièces, de l\'ESP32 à l\'automate, et un banc de câblage qui vérifie chaque fil : tensions, courant, masses, bus, 24 V et air.'], 1, 40, 'components'],
     ['learn-armlab.html', 'python', '#8a5cf6', ['Code a robot arm in Python', 'Coder un bras robot en Python'], ['Forward and inverse models, a DH engine, trajectories, then a real servo arm.', 'Modèles direct et inverse, un moteur DH, des trajectoires, puis un vrai bras à servos.'], 2, 150, 'code'],
     ['projects.html', 'project', '#e0a100', ['Guided projects', 'Projets guidés'], ['A servo arm, a line follower and a ROS 2 mobile robot: parts, prices, wiring, code and tests.', 'Un bras à servos, un suiveur de ligne et un robot mobile ROS 2 : pièces, prix, câblage, code et tests.'], 3, 600, 'projects']
   ]]

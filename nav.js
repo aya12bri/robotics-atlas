@@ -52,7 +52,7 @@
     [{ en: 'Legged robots', fr: 'Robots à pattes' }, ['anatomy-humanoid.html', 'anatomy-quadruped.html']],
     [{ en: 'Aerial and underwater', fr: 'Aériens et sous-marins' }, ['anatomy-quadrotor.html', 'anatomy-auv.html']]
   ];
-  const MENU_TOOLS = [['practice.html', 'All the hands-on tools', 'Tous les outils pratiques'], ['build.html', 'Build your first robot', 'Construire votre premier robot'], ['sandbox.html', 'Programming sandbox', 'Bac à sable de programmation'], ['sensors.html', 'Sensor test bench', 'Banc d\'essai des capteurs'], ['projects.html', 'Guided projects', 'Projets guidés']];
+  const MENU_TOOLS = [['practice.html', 'All the hands-on tools', 'Tous les outils pratiques'], ['build.html', 'Build your first robot', 'Construire votre premier robot'], ['components.html', 'Components and wiring', 'Composants et câblage'], ['sandbox.html', 'Programming sandbox', 'Bac à sable de programmation'], ['sensors.html', 'Sensor test bench', 'Banc d\'essai des capteurs'], ['projects.html', 'Guided projects', 'Projets guidés']];
   const MENU_ME = [['index.html#road', 'My roadmap', 'Mon parcours'], ['certificate.html', 'My certificates', 'Mes certificats'], ['exam.html', 'Final exams', 'Examens finaux'], ['review.html', 'My reviews', 'Mes révisions'], ['revision.html', 'Revision sheets', 'Fiches de révision'], ['glossary.html', 'Glossary', 'Glossaire'], ['index.html#rmBackup', 'Save my progress, offline mode', 'Sauvegarde et mode hors ligne']];
   const SOCIAL = [
     ['LinkedIn', 'https://www.linkedin.com/in/aya-briksine/', '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>'],
@@ -416,7 +416,7 @@
   }
   function loadDictionaries(done) {
     // pages built in the right language by their own script have no page dictionary
-    const own = ['certificate', 'glossary', 'revision', 'exam', 'sensors', 'sandbox', 'offline', 'projects', 'about', 'review'].includes(pageName);
+    const own = ['certificate', 'glossary', 'revision', 'exam', 'sensors', 'sandbox', 'offline', 'projects', 'about', 'review', 'components'].includes(pageName);
     const files = ['i18n/fr-common.js'].concat(own ? [] : [`i18n/fr-${pageName}.js`]);
     let left = files.length;
     const fin = () => { if (--left === 0) done(); };
@@ -562,7 +562,7 @@
       g.innerHTML = `<a class="btn sm ghost" href="glossary.html?course=${here.replace(/\.html$/, '')}">${lang === 'fr' ? 'Ouvrir le glossaire général de tous les cours →' : 'Open the general glossary of every course →'}</a> <a class="btn sm ghost" href="revision.html#${here.replace(/\.html$/, '')}">${lang === 'fr' ? 'Fiche de révision imprimable →' : 'Printable revision sheet →'}</a>`;
       gl.after(g);
     }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (dd) dd.classList.remove('open'); nav.classList.remove('open'); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { nav.querySelectorAll('.dd.open').forEach((d) => d.classList.remove('open')); nav.classList.remove('open'); } });
 
     const foot = document.createElement('footer');
     foot.className = 'site-foot';
