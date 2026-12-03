@@ -48,7 +48,49 @@
         m.P = clamp(m.P + (flow - m.cons * 0.12) * dt, 0, 10);
         if (m.P >= 9.5) m.hazard = T('9.5 bar: the safety valve blows. The compressor did not stop at 8 bar.', '9,5 bar : la soupape de sécurité s\'ouvre. Le compresseur ne s\'est pas arrêté à 8 bar.');
       }
+    },
+    lift: {
+      init: () => ({ level: 40, rain: 0.4, a1: 0, a2: 0, hazard: null }),
+      sense: (m) => ({ NB: m.level > 15 ? 1 : 0, NH: m.level > 70 ? 1 : 0, NTH: m.level > 88 ? 1 : 0 }),
+      step: (m, v, dt) => {
+        const p1 = v.KM1 && v.F1 ? 1 : 0, p2 = v.KM2 && v.F2 ? 1 : 0;             // a tripped overload relay stops its pump, whatever the PLC says
+        m.a1 = (m.a1 + p1 * 720 * dt) % 360; m.a2 = (m.a2 + p2 * 720 * dt) % 360;
+        m.level = clamp(m.level + (0.6 + m.rain * 4.4 - (p1 + p2) * 3.2) * dt, 0, 100);   // % per second: inflow 0.6 to 5, each pump 3.2
+        if (m.level >= 99) m.hazard = T('The pit overflows: sewage comes back up into the street.', 'Le poste déborde : les eaux usées remontent dans la rue.');
+      }
+    },
+    lights: {
+      init: () => ({ side: 0.3, q: 0, arr: 0, out: 0, ped: 0, bp: 0, cross: 0, hazard: null }),
+      sense: (m) => ({ B1: m.q > 0 ? 1 : 0 }),
+      step: (m, v, dt) => {
+        if (v.V1 && (v.V2 || v.O2) || v.V2 && (v.V1 || v.O1)) m.hazard = T('Green on both roads at the same time: the cars crash in the middle of the crossroads!', 'Vert sur les deux routes en même temps : les voitures se percutent au milieu du carrefour !');
+        if (v.PV && (v.V1 || v.O1)) m.hazard = T('Pedestrians on green while the cars of the main road still pass!', 'Piétons au vert pendant que les voitures de la route principale passent encore !');
+        if (v.V1 && v.R1 || v.V2 && v.R2) m.hazard = T('Green and red lit together on the same light: the drivers do not know what to do.', 'Vert et rouge allumés ensemble sur le même feu : les conducteurs ne savent pas quoi faire.');
+        m.arr += dt * m.side / 6; while (m.arr >= 1) { m.arr -= 1; m.q = Math.min(m.q + 1, 8); }
+        if (v.V2 && m.q > 0) { m.out += dt; if (m.out >= 2) { m.out = 0; m.q -= 1; } } else m.out = 0;
+        if (v.BP && !m.bp) m.ped = Math.min(m.ped + 1, 6);
+        m.bp = v.BP;
+        if (v.PV && m.ped) { m.cross += dt / 6; if (m.cross >= 1) { m.cross = 0; m.ped = 0; } } else if (!v.PV) m.cross = 0;
+      }
+    },
+    park: {
+      init: () => ({ queue: 1, p: 0, inside: 0, ang: 0, obst: 0, arrive: 0.3, leave: 0.2, out: 0, arrT: 0, exitT: 0, b3t: 0, cap: 10, hazard: null }),
+      sense: (m) => ({ B1: m.queue > 0 && m.p < 0.3 ? 1 : 0, B2: (m.queue > 0 && m.p > 0.3 && m.p < 0.8) || m.obst ? 1 : 0, B3: m.b3t > 0 ? 1 : 0, FCH: m.ang >= 88 ? 1 : 0, FCB: m.ang <= 2 ? 1 : 0 }),
+      step: (m, v, dt) => {
+        if (v.KM1 && v.KM2) { m.hazard = T('KM1 and KM2 closed together: the two directions of the motor short-circuit the phases.', 'KM1 et KM2 fermés ensemble : les deux sens du moteur court-circuitent les phases.'); return; }
+        m.ang = clamp(m.ang + (v.KM1 ? 30 : v.KM2 ? -30 : 0) * dt, 0, 90);   // the boom needs 3 s to go up or down
+        const under = (m.queue > 0 && m.p > 0.3 && m.p < 0.8) || m.obst;
+        if (under && m.ang < 70) m.hazard = T('The barrier came down on a car (or a pedestrian)!', 'La barrière est descendue sur une voiture (ou un piéton) !');
+        if (m.queue > 0) { if (m.p >= 0.25 || m.ang >= 85) m.p += dt / 3; if (m.p >= 1) { m.p = 0; m.queue -= 1; m.inside += 1; } }
+        if (m.inside > m.cap) m.hazard = T(`${m.inside} cars for ${m.cap} places: the barrier opened when the car park was full.`, `${m.inside} voitures pour ${m.cap} places : la barrière s'est ouverte alors que le parking était complet.`);
+        if (m.arrive > 0) { m.arrT += dt * m.arrive / 10; if (m.arrT >= 1) { m.arrT = 0; m.queue = Math.min(m.queue + 1, 6); } }
+        const exit = () => { if (m.inside > 0) { m.inside -= 1; m.b3t = 1; } };
+        if (m.leave > 0) { m.exitT += dt * m.leave / 12; if (m.exitT >= 1) { m.exitT = 0; exit(); } }
+        if (m.out) { m.out = 0; exit(); }
+        m.b3t = Math.max(0, m.b3t - dt);
+      }
     }
+
   };
 
   // ------------------------------------------------------------------ the projects
@@ -177,7 +219,166 @@
             H.press('S1'); H.run(6); H.toggle('F1', true); H.run(0.5); H.ok(!H.v.KM1 && H.v.H1, T('With F1 open, KM1 must drop and H1 light up.', 'Avec F1 ouvert, KM1 doit retomber et H1 s\'allumer.'));
             H.toggle('F1', false); H.run(10); H.ok(!H.v.KM1, T('The motor restarted alone after the fault.', 'Le moteur a redémarré seul après le défaut.')); } }
       ]
+    },
+    {
+      id: 'lift', model: 'lift', plc: 'micro850', lv: 2, sector: T('Water and sanitation', 'Eau et assainissement'),
+      brand: 'Allen-Bradley Micro850 2080-LC50-24QBB', soft: 'Connected Components Workbench (CCW)',
+      n: T('Sewage lifting station with two pumps in alternation', 'Poste de relevage à deux pompes en alternance'),
+      short: T('Two submersible pumps empty a sewage pit, one after the other to share the wear, both together in a storm, and one backs up the other in case of fault.', 'Deux pompes submersibles vident une fosse d\'eaux usées, l\'une après l\'autre pour partager l\'usure, toutes les deux en cas d\'orage, et l\'une secourt l\'autre en cas de défaut.'),
+      story: T('Where the sewer cannot flow down by gravity, a lifting station collects the waste water in a concrete pit and pumps it up. There are always two pumps: they alternate at each cycle so that they wear evenly, both run when the inflow is too strong for one (storm), and if one trips, the other takes over at once. Floats hang in the pit: low level NB, high level NH, and very high level NTH that also raises an alarm. A selector switch on the cabinet puts the station in automatic mode. There are tens of thousands of these stations in every country, most of them run by a small PLC like this one.', 'Là où l\'égout ne peut pas descendre par gravité, un poste de relevage collecte les eaux usées dans une fosse en béton et les remonte. Il y a toujours deux pompes : elles alternent à chaque cycle pour s\'user de la même façon, elles tournent ensemble quand l\'arrivée est trop forte pour une seule (orage), et si l\'une déclenche, l\'autre prend le relais tout de suite. Des flotteurs pendent dans la fosse : niveau bas NB, niveau haut NH, et niveau très haut NTH qui donne aussi l\'alarme. Un commutateur sur l\'armoire met le poste en automatique. Il existe des dizaines de milliers de ces postes dans chaque pays, la plupart pilotés par un petit automate comme celui-ci.'),
+      spec: [T('Selector on AUTO: when the level reaches NH, start one pump; stop it when the level falls under NB. The next cycle uses the other pump (alternation).', 'Commutateur sur AUTO : quand le niveau atteint NH, démarrer une pompe ; l\'arrêter quand le niveau passe sous NB. Le cycle suivant utilise l\'autre pompe (alternance).'),
+        T('Very high level NTH (storm): the second pump runs too, as long as NTH is reached. Light H1 (alarm) is on.', 'Niveau très haut NTH (orage) : la deuxième pompe tourne aussi, tant que NTH est atteint. Le voyant H1 (alarme) s\'allume.'),
+        T('Pump fault (overload relay F1 or F2 open): that pump is never ordered, the other one does its work, and H1 is on.', 'Défaut pompe (relais thermique F1 ou F2 ouvert) : cette pompe n\'est jamais commandée, l\'autre fait son travail, et H1 s\'allume.'),
+        T('Selector on OFF: everything stops. Two counters count the starts of each pump for the maintenance report.', 'Commutateur sur ARRÊT : tout s\'arrête. Deux compteurs comptent les démarrages de chaque pompe pour le rapport de maintenance.')],
+      addr: { step: (i) => 'X' + i + ' : BOOL', first: ['_SYSVA_FIRST_SCAN', '_SYSVA_FIRST_SCAN'] },
+      io: [
+        { s: 'AUTO', a: '_IO_EM_DI_00', k: 'in', dev: 'no', d: T('Selector switch AUTO / OFF (closed = AUTO)', 'Commutateur AUTO / ARRÊT (fermé = AUTO)'), ui: { kind: 'toggle', on: true, t: T('Selector AUTO', 'Commutateur AUTO') } },
+        { s: 'NB', a: '_IO_EM_DI_01', k: 'in', dev: 'no', d: T('Low level float (closed above 15 %)', 'Flotteur niveau bas (fermé au-dessus de 15 %)') },
+        { s: 'NH', a: '_IO_EM_DI_02', k: 'in', dev: 'no', d: T('High level float (closed above 70 %)', 'Flotteur niveau haut (fermé au-dessus de 70 %)') },
+        { s: 'NTH', a: '_IO_EM_DI_03', k: 'in', dev: 'no', d: T('Very high level float (closed above 88 %)', 'Flotteur niveau très haut (fermé au-dessus de 88 %)') },
+        { s: 'F1', a: '_IO_EM_DI_04', k: 'in', dev: 'nc', d: T('Overload relay of pump 1, 95-96 (NC)', 'Relais thermique de la pompe 1, 95-96 (NF)'), ui: { kind: 'toggle', nc: true, t: T('Trip F1 (pump 1)', 'Déclencher F1 (pompe 1)') } },
+        { s: 'F2', a: '_IO_EM_DI_05', k: 'in', dev: 'nc', d: T('Overload relay of pump 2, 95-96 (NC)', 'Relais thermique de la pompe 2, 95-96 (NF)'), ui: { kind: 'toggle', nc: true, t: T('Trip F2 (pump 2)', 'Déclencher F2 (pompe 2)') } },
+        { s: 'KM1', a: '_IO_EM_DO_00', k: 'out', dev: 'coil', d: T('Contactor of pump 1', 'Contacteur de la pompe 1') },
+        { s: 'KM2', a: '_IO_EM_DO_01', k: 'out', dev: 'coil', d: T('Contactor of pump 2', 'Contacteur de la pompe 2') },
+        { s: 'H1', a: '_IO_EM_DO_02', k: 'out', dev: 'lamp', d: T('Red light H1: alarm (very high level or pump fault)', 'Voyant rouge H1 : alarme (niveau très haut ou défaut pompe)') },
+        { s: 'H2', a: '_IO_EM_DO_03', k: 'out', dev: 'lamp', d: T('White light H2: station in automatic', 'Voyant blanc H2 : poste en automatique') }
+      ],
+      steps: [T('Off', 'Arrêt'), T('Waiting, next pump: P1', 'Attente, prochaine pompe : P1'), T('Pumping with P1', 'Pompage par P1'), T('Waiting, next pump: P2', 'Attente, prochaine pompe : P2'), T('Pumping with P2', 'Pompage par P2')],
+      timers: [],
+      counters: [{ s: 'C1', a: 'CTU_1 (CTU)', pv: 500, cu: 'X2', d: T('Starts of pump 1 (maintenance after 500)', 'Démarrages de la pompe 1 (entretien après 500)'), ccu: T('Counter C1: +1 at each start of pump 1 (rising edge of X2)', 'Compteur C1 : +1 à chaque démarrage de la pompe 1 (front montant de X2)') },
+        { s: 'C2', a: 'CTU_2 (CTU)', pv: 500, cu: 'X4', d: T('Starts of pump 2 (maintenance after 500)', 'Démarrages de la pompe 2 (entretien après 500)'), ccu: T('Counter C2: +1 at each start of pump 2 (rising edge of X4)', 'Compteur C2 : +1 à chaque démarrage de la pompe 2 (front montant de X4)') }],
+      trans: [{ f: 0, t: 1, r: 'AUTO' }, { f: 1, t: 2, r: 'NH' }, { f: 2, t: 3, r: '?!NB' }, { f: 3, t: 4, r: '?NH' }, { f: 4, t: 1, r: '!NB' }],
+      force: { n: '!AUTO', c: T('Selector on OFF: forcing to {X0}', 'Commutateur sur ARRÊT : forçage à {X0}') },
+      acts: [
+        { s: 'KM1', steps: [2], n: A(O('X2', A('X4', O('NTH', '!F2'))), 'F1'), c: T('Pump 1: in step 2, or in step 4 as a help (very high level) or a backup (pump 2 in fault); never if F1 is open', 'Pompe 1 : à l\'étape 2, ou à l\'étape 4 en renfort (niveau très haut) ou en secours (pompe 2 en défaut) ; jamais si F1 est ouvert') },
+        { s: 'KM2', steps: [4], n: A(O('X4', A('X2', O('NTH', '?!F1'))), 'F2'), c: T('Pump 2: the same, the other way round', 'Pompe 2 : pareil, dans l\'autre sens') },
+        { s: 'H1', n: O('!F1', '!F2', 'NTH'), c: T('Alarm H1 = pump fault or very high level', 'Alarme H1 = défaut pompe ou niveau très haut') },
+        { s: 'H2', steps: [1, 2, 3, 4] }
+      ],
+      params: [{ k: 'rain', t: T('Inflow (rain)', 'Arrivée d\'eau (pluie)'), min: 0, max: 1, st: 0.05 }],
+      trace: ['NB', 'NH', 'NTH', 'X2', 'X4', 'KM1', 'KM2', { m: 'level', t: T('Level %', 'Niveau %'), max: 100 }],
+      tests: [
+        { t: T('Normal inflow: the pumps alternate (P1, P2, P1…) and the level stays between NB and NH', 'Arrivée normale : les pompes alternent (P1, P2, P1…) et le niveau reste entre NB et NH'),
+          run: (H) => { H.set('rain', 0.4); let s1 = 0, s2 = 0, k1 = 0, k2 = 0;
+            H.run(400, (v, m) => { if (v.KM1 && !k1) s1++; if (v.KM2 && !k2) s2++; k1 = v.KM1; k2 = v.KM2; return (m.level > 92 || m.level < 8) && T(`The level reached ${Math.round(m.level)} %.`, `Le niveau a atteint ${Math.round(m.level)} %.`); });
+            H.ok(s1 >= 2 && s2 >= 2 && Math.abs(s1 - s2) <= 1, T(`Pump 1 started ${s1} times and pump 2 ${s2} times: they should alternate.`, `La pompe 1 a démarré ${s1} fois et la pompe 2 ${s2} fois : elles devraient alterner.`)); } },
+        { t: T('Storm: both pumps run together at the very high level, no overflow, alarm on', 'Orage : les deux pompes tournent ensemble au niveau très haut, pas de débordement, alarme allumée'),
+          run: (H) => { H.set('rain', 1); let both = 0, al = 0; H.run(300, (v) => { if (v.KM1 && v.KM2) both = 1; if (v.H1) al = 1; });
+            H.ok(both, T('The two pumps never ran together.', 'Les deux pompes n\'ont jamais tourné ensemble.')); H.ok(al, T('H1 never lit at the very high level.', 'H1 ne s\'est jamais allumé au niveau très haut.')); } },
+        { t: T('Pump 1 in fault: pump 2 does all the work, KM1 is never ordered', 'Pompe 1 en défaut : la pompe 2 fait tout le travail, KM1 n\'est jamais commandé'),
+          run: (H) => { H.set('rain', 0.6); H.set('level', 75); H.toggle('F1', true); let s2 = 0;
+            H.run(300, (v) => { if (v.KM2) s2 = 1; return v.KM1 && T('KM1 was ordered while pump 1 is in fault.', 'KM1 a été commandé alors que la pompe 1 est en défaut.'); });
+            H.ok(s2, T('Pump 2 never took over.', 'La pompe 2 n\'a jamais pris le relais.')); H.ok(H.v.H1, T('H1 should show the fault.', 'H1 devrait signaler le défaut.')); } },
+        { t: T('Selector on OFF: both pumps stop at once and stay stopped', 'Commutateur sur ARRÊT : les deux pompes s\'arrêtent aussitôt et restent arrêtées'),
+          run: (H) => { H.set('rain', 0); H.set('level', 80); H.run(3); H.ok(H.v.KM1 || H.v.KM2, T('At the high level in AUTO, a pump should run.', 'Au niveau haut en AUTO, une pompe devrait tourner.'));
+            H.toggle('AUTO', false); H.run(0.5); H.run(20, (v) => (v.KM1 || v.KM2) && T('A pump runs with the selector on OFF.', 'Une pompe tourne avec le commutateur sur ARRÊT.')); } }
+      ]
+    },
+    {
+      id: 'lights', model: 'lights', plc: 'logo', lv: 2, sector: T('Road traffic', 'Circulation routière'),
+      brand: 'Siemens LOGO! 12/24RCE + DM8 12/24R', soft: 'LOGO!Soft Comfort',
+      n: T('Crossroads traffic lights with pedestrian call', 'Feux de carrefour avec appel piéton'),
+      short: T('A main road keeps the green; the side road and the pedestrians get it on demand, with orange, all-red clearance and a flashing night mode.', 'Une route principale garde le vert ; la route secondaire et les piétons l\'obtiennent à la demande, avec orange, rouge intégral de dégagement et mode nuit clignotant.'),
+      story: T('A main road crosses a small side road. To keep the traffic flowing, the main road stays green as long as nobody waits on the side road. A detector loop in the side road (B1) and a pedestrian push button (BP) call the green. The cycle respects the rules of every traffic light: a minimum green, an orange of 3 s, then 2 s of all-red to clear the crossroads before the other direction starts. At night the lights flash orange. Small crossroads, work-zone lights and level crossings are run like this, often by a logic module such as the LOGO!.', 'Une route principale croise une petite route secondaire. Pour garder la circulation fluide, la route principale reste au vert tant que personne n\'attend sur la route secondaire. Une boucle de détection dans la route secondaire (B1) et un bouton d\'appel piéton (BP) demandent le vert. Le cycle respecte les règles de tous les feux : un vert minimum, un orange de 3 s, puis 2 s de rouge intégral pour dégager le carrefour avant que l\'autre sens démarre. La nuit, les feux clignotent à l\'orange. Les petits carrefours, les feux de chantier et certains passages sont pilotés ainsi, souvent par un module logique comme le LOGO!.'),
+      spec: [T('Main road green (V1) for at least 20 s. It ends only if there is a call: a car on the loop B1 or a press on BP (the call is memorised in DEM).', 'Vert de la route principale (V1) pendant au moins 20 s. Il ne se termine que s\'il y a un appel : une voiture sur la boucle B1 ou un appui sur BP (l\'appel est mémorisé dans DEM).'),
+        T('Then orange O1 for 3 s, all-red for 2 s, side road green V2 and pedestrian green PV for 12 s, orange O2 for 3 s, all-red for 2 s, and back to the main road.', 'Puis orange O1 pendant 3 s, rouge intégral 2 s, vert de la route secondaire V2 et vert piétons PV pendant 12 s, orange O2 pendant 3 s, rouge intégral 2 s, et retour à la route principale.'),
+        T('Never two conflicting greens, never green and red together, pedestrians never green while the main road passes.', 'Jamais deux verts en conflit, jamais vert et rouge ensemble, jamais les piétons au vert pendant que la route principale passe.'),
+        T('Selector off (night): both oranges flash at 1 Hz, every other light is off.', 'Commutateur sur nuit : les deux oranges clignotent à 1 Hz, tous les autres feux sont éteints.')],
+      addr: { step: (i) => 'M' + (i + 1), first: ['M8 (startup flag)', 'M8'], clock: ['B010 (pulse 0.5 s)', 'B010'] },
+      io: [
+        { s: 'AUTO', a: 'I1', k: 'in', dev: 'no', d: T('Selector DAY / NIGHT (closed = day cycle)', 'Commutateur JOUR / NUIT (fermé = cycle de jour)'), ui: { kind: 'toggle', on: true, t: T('Day cycle', 'Cycle de jour') } },
+        { s: 'BP', a: 'I2', k: 'in', dev: 'no', d: T('Pedestrian call push button', 'Bouton d\'appel piéton'), ui: { kind: 'push', t: T('BP pedestrian call', 'BP appel piéton') } },
+        { s: 'B1', a: 'I3', k: 'in', dev: 'no', d: T('Detector loop of the side road (closed = car waiting)', 'Boucle de détection de la route secondaire (fermée = voiture en attente)') },
+        { s: 'V1', a: 'Q1', k: 'out', dev: 'lamp', d: T('Main road green', 'Vert route principale') },
+        { s: 'O1', a: 'Q2', k: 'out', dev: 'lamp', d: T('Main road orange', 'Orange route principale') },
+        { s: 'R1', a: 'Q3', k: 'out', dev: 'lamp', d: T('Main road red', 'Rouge route principale') },
+        { s: 'V2', a: 'Q4', k: 'out', dev: 'lamp', d: T('Side road green', 'Vert route secondaire') },
+        { s: 'O2', a: 'Q5', k: 'out', dev: 'lamp', d: T('Side road orange', 'Orange route secondaire') },
+        { s: 'R2', a: 'Q6', k: 'out', dev: 'lamp', d: T('Side road red', 'Rouge route secondaire') },
+        { s: 'PV', a: 'Q7', k: 'out', dev: 'lamp', d: T('Pedestrian green', 'Vert piétons') },
+        { s: 'PR', a: 'Q8', k: 'out', dev: 'lamp', d: T('Pedestrian red', 'Rouge piétons') }
+      ],
+      steps: [T('Night: flashing orange', 'Nuit : orange clignotant'), T('Main road green', 'Vert route principale'), T('Main road orange', 'Orange route principale'), T('All red (clearance)', 'Rouge intégral (dégagement)'), T('Side road and pedestrians green', 'Vert route secondaire et piétons'), T('Side road orange', 'Orange route secondaire'), T('All red (clearance)', 'Rouge intégral (dégagement)')],
+      timers: [{ s: 'T1', step: 1, pt: 20, a: 'T001' }, { s: 'T2', step: 2, pt: 3, a: 'T002' }, { s: 'T3', step: 3, pt: 2, a: 'T003' }, { s: 'T4', step: 4, pt: 12, a: 'T004' }, { s: 'T5', step: 5, pt: 3, a: 'T005' }, { s: 'T6', step: 6, pt: 2, a: 'T006' }],
+      mems: [{ s: 'DEM', a: 'M9', d: T('Call memory (car or pedestrian waiting)', 'Mémoire d\'appel (voiture ou piéton en attente)'), set: O('BP', 'B1'), reset: '?X4', cs: T('Call memory DEM: set by the loop B1 or the button BP', 'Mémoire d\'appel DEM : mise à 1 par la boucle B1 ou le bouton BP'), cr: T('Call memory DEM: cleared when the side road gets the green (step 4)', 'Mémoire d\'appel DEM : effacée quand la route secondaire a le vert (étape 4)') }],
+      trans: [{ f: 0, t: 1, r: 'AUTO' }, { f: 1, t: 2, r: A('T1', '?DEM') }, { f: 2, t: 3, r: 'T2' }, { f: 3, t: 4, r: 'T3' }, { f: 4, t: 5, r: '?T4' }, { f: 5, t: 6, r: 'T5' }, { f: 6, t: 1, r: 'T6' }],
+      force: { n: '!AUTO', c: T('Night: forcing to {X0}', 'Nuit : forçage à {X0}') },
+      acts: [
+        { s: 'V1', steps: [1] }, { s: 'O1', steps: [2], n: O('X2', A('X0', '?CLK')), c: T('Orange O1: step 2, or flashing in step 0 (night)', 'Orange O1 : étape 2, ou clignotant à l\'étape 0 (nuit)') }, { s: 'R1', steps: [3, 4, 5, 6] },
+        { s: 'V2', steps: [4] }, { s: 'O2', steps: [5], n: O('X5', A('X0', 'CLK')), c: T('Orange O2: step 5, or flashing in step 0 (night)', 'Orange O2 : étape 5, ou clignotant à l\'étape 0 (nuit)') }, { s: 'R2', steps: [1, 2, 3, 6] },
+        { s: 'PV', steps: [4] }, { s: 'PR', steps: [1, 2, 3, 5, 6] }
+      ],
+      params: [{ k: 'side', t: T('Traffic on the side road', 'Trafic sur la route secondaire'), min: 0, max: 1, st: 0.05 }],
+      trace: ['B1', 'BP', 'DEM', 'V1', 'O1', 'V2', 'O2', 'PV', { m: 'q', t: T('Cars waiting', 'Voitures en attente'), max: 8 }],
+      tests: [
+        { t: T('No call: the main road keeps the green', 'Pas d\'appel : la route principale garde le vert'),
+          run: (H) => { H.set('side', 0); H.run(60, (v) => (v.V2 || v.PV) && T('The side road got the green without any call.', 'La route secondaire a eu le vert sans aucun appel.')); H.ok(H.v.V1, T('After 60 s without a call, V1 should be on.', 'Après 60 s sans appel, V1 devrait être allumé.')); } },
+        { t: T('A car on the side road: orange 3 s, all-red 2 s, then its green, after the 20 s minimum of the main road', 'Une voiture sur la route secondaire : orange 3 s, rouge intégral 2 s, puis son vert, après les 20 s minimum de la route principale'),
+          run: (H) => { H.set('side', 0); H.set('q', 1); const t0 = H.until((v) => v.O1, 40, T('The main road never went to orange.', 'La route principale n\'est jamais passée à l\'orange.'));
+            H.ok(t0 >= 19.5, T(`The main road green lasted only ${r1(t0)} s (20 s minimum).`, `Le vert de la route principale n'a duré que ${r1(t0)} s (20 s minimum).`));
+            const t1 = H.until((v) => !v.O1, 6, T('The orange never ended.', 'L\'orange ne s\'est jamais terminé.')); H.ok(t1 > 2.8 && t1 < 3.3, T(`Orange of ${r1(t1)} s instead of 3 s.`, `Orange de ${r1(t1)} s au lieu de 3 s.`));
+            const t2 = H.until((v) => v.V2, 6, T('The side road never got the green.', 'La route secondaire n\'a jamais eu le vert.')); H.ok(t2 > 1.8, T(`Only ${r1(t2)} s of all-red before the side green (2 s).`, `Seulement ${r1(t2)} s de rouge intégral avant le vert secondaire (2 s).`)); } },
+        { t: T('A short press on BP early in the cycle is memorised: the pedestrians get the green', 'Un appui bref sur BP en début de cycle est mémorisé : les piétons ont le vert'),
+          run: (H) => { H.set('side', 0); H.run(2); H.press('BP'); H.run(1); H.until((v) => v.PV, 30, T('The pedestrians never got the green: the call was forgotten.', 'Les piétons n\'ont jamais eu le vert : l\'appel a été oublié.'));
+            const d = H.until((v) => !v.PV, 20, T('The pedestrian green never ends.', 'Le vert piétons ne s\'arrête jamais.')); H.ok(d > 11.5, T(`Pedestrian green of ${r1(d)} s only (12 s).`, `Vert piétons de ${r1(d)} s seulement (12 s).`));
+            H.run(40, (v) => v.V2 && T('A second side green with no new call: DEM was not cleared.', 'Un deuxième vert secondaire sans nouvel appel : DEM n\'a pas été effacée.')); } },
+        { t: T('Night: both oranges flash, every other light is off', 'Nuit : les deux oranges clignotent, tous les autres feux sont éteints'),
+          run: (H) => { H.set('side', 0.5); H.run(5); H.toggle('AUTO', false); H.run(0.2); let on = 0, off = 0;
+            H.run(6, (v) => { if (v.O1 && v.O2) on = 1; if (!v.O1 && !v.O2) off = 1; return (v.V1 || v.V2 || v.R1 || v.R2 || v.PV) && T('A light other than the oranges is on at night.', 'Un feu autre que les oranges est allumé la nuit.'); });
+            H.ok(on && off, T('The oranges do not flash.', 'Les oranges ne clignotent pas.')); } }
+      ]
+    },
+    {
+      id: 'park', model: 'park', plc: 'fx5u', lv: 3, sector: T('Buildings and car parks', 'Bâtiment et parkings'),
+      brand: 'Mitsubishi MELSEC iQ-F FX5U-32MT/ES', soft: 'GX Works3',
+      n: T('Car park barrier with a free places counter', 'Barrière de parking avec compteur de places'),
+      short: T('A barrier lets the cars in one by one, counts them up at the entry and down at the exit, shows FULL at 10 cars, and goes back up if something is under it.', 'Une barrière laisse entrer les voitures une par une, les compte à l\'entrée et les décompte à la sortie, affiche COMPLET à 10 voitures, et remonte si quelque chose passe dessous.'),
+      story: T('At the entry of a small car park of 10 places, a car stops on the detector loop B1. If there is room, the barrier motor lifts the boom (KM1) up to its top limit switch FCH. A photocell B2 sees the car pass under the boom; when it has gone, the boom comes down (KM2) to its bottom limit switch FCB. A counter adds one car at each passage and takes one away at each exit (loop B3). At 10 cars the sign shows FULL and the barrier no longer opens. Safety first: if the photocell sees something while the boom comes down, it goes back up. KM1 and KM2 drive the same motor in both directions: they must never be closed together.', 'À l\'entrée d\'un petit parking de 10 places, une voiture s\'arrête sur la boucle de détection B1. S\'il y a de la place, le moteur lève la lisse (KM1) jusqu\'à son fin de course haut FCH. Une cellule B2 voit la voiture passer sous la lisse ; quand elle est passée, la lisse redescend (KM2) jusqu\'au fin de course bas FCB. Un compteur ajoute une voiture à chaque passage et en enlève une à chaque sortie (boucle B3). À 10 voitures, le panneau affiche COMPLET et la barrière ne s\'ouvre plus. La sécurité d\'abord : si la cellule voit quelque chose pendant que la lisse descend, elle remonte. KM1 et KM2 commandent le même moteur dans les deux sens : ils ne doivent jamais être fermés ensemble.'),
+      spec: [T('A car on B1 and the car park not full: lift the boom (KM1) up to FCH.', 'Une voiture sur B1 et le parking pas complet : lever la lisse (KM1) jusqu\'à FCH.'),
+        T('Wait for the car under the boom (B2), then for B2 to clear, then lower the boom (KM2) down to FCB. Count +1 at each car that passes.', 'Attendre la voiture sous la lisse (B2), puis que B2 se libère, puis baisser la lisse (KM2) jusqu\'à FCB. Compter +1 à chaque voiture qui passe.'),
+        T('B2 seen while the boom comes down: stop and lift it back up, wait until B2 is clear, then lower it again (without counting a second car).', 'B2 vu pendant la descente : arrêter et remonter la lisse, attendre que B2 se libère, puis la redescendre (sans compter une deuxième voiture).'),
+        T('Count −1 at each exit (B3). 10 cars: light FULL (H1) and no more opening; else light FREE (H2). KM1 and KM2 interlocked.', 'Compter −1 à chaque sortie (B3). 10 voitures : voyant COMPLET (H1) et plus d\'ouverture ; sinon voyant LIBRE (H2). KM1 et KM2 verrouillés.')],
+      addr: { step: (i) => 'M' + i, first: ['SM402 (1st scan)', 'SM402'] },
+      io: [
+        { s: 'B1', a: 'X0', k: 'in', dev: 'no', d: T('Entry detector loop (car waiting)', 'Boucle de détection d\'entrée (voiture en attente)') },
+        { s: 'B2', a: 'X1', k: 'in', dev: 'no', d: T('Photocell under the boom (closed = something under it)', 'Cellule sous la lisse (fermée = quelque chose dessous)') },
+        { s: 'B3', a: 'X2', k: 'in', dev: 'no', d: T('Exit detector loop', 'Boucle de détection de sortie') },
+        { s: 'FCH', a: 'X3', k: 'in', dev: 'no', d: T('Boom up limit switch', 'Fin de course lisse levée') },
+        { s: 'FCB', a: 'X4', k: 'in', dev: 'no', d: T('Boom down limit switch', 'Fin de course lisse baissée') },
+        { s: 'KM1', a: 'Y0', k: 'out', dev: 'coil', d: T('Contactor: boom up', 'Contacteur : montée de la lisse') },
+        { s: 'KM2', a: 'Y1', k: 'out', dev: 'coil', d: T('Contactor: boom down', 'Contacteur : descente de la lisse') },
+        { s: 'H1', a: 'Y2', k: 'out', dev: 'lamp', d: T('Red sign FULL', 'Panneau rouge COMPLET') },
+        { s: 'H2', a: 'Y3', k: 'out', dev: 'lamp', d: T('Green sign FREE', 'Panneau vert LIBRE') }
+      ],
+      steps: [T('Boom down, waiting for a car', 'Lisse baissée, attente d\'une voiture'), T('Lifting', 'Montée'), T('Open, waiting for the car', 'Ouverte, attente de la voiture'), T('Car under the boom', 'Voiture sous la lisse'), T('Lowering', 'Descente'), T('Safety: lifting back', 'Sécurité : remontée'), T('Safety: waiting until clear', 'Sécurité : attente de dégagement')],
+      timers: [],
+      counters: [{ s: 'C1', a: 'C0 (K10)', pv: 10, cu: '?X3', cd: 'B3', d: T('Cars in the car park; bit = 1 at 10 (full)', 'Voitures dans le parking ; bit à 1 à 10 (complet)'), ccu: T('Counter C1: +1 when a car comes under the boom (rising edge of X3)', 'Compteur C1 : +1 quand une voiture arrive sous la lisse (front montant de X3)'), ccd: T('Counter C1: −1 at each exit (rising edge of B3)', 'Compteur C1 : −1 à chaque sortie (front montant de B3)') }],
+      trans: [{ f: 0, t: 1, r: A('B1', '?!C1') }, { f: 1, t: 2, r: 'FCH' }, { f: 2, t: 3, r: 'B2' }, { f: 3, t: 4, r: '!B2' }, { f: 4, t: 0, r: 'FCB' }, { f: 4, t: 5, r: '?B2' }, { f: 5, t: 6, r: 'FCH' }, { f: 6, t: 4, r: '!B2' }],
+      acts: [
+        { s: 'KM1', steps: [1, 5], and: '!KM2', c: T('KM1 (up) in steps 1 and 5, locked by KM2', 'KM1 (montée) aux étapes 1 et 5, verrouillé par KM2') },
+        { s: 'KM2', steps: [4], and: '!KM1', c: T('KM2 (down) in step 4, locked by KM1', 'KM2 (descente) à l\'étape 4, verrouillé par KM1') },
+        { s: 'H1', n: 'C1', c: T('FULL sign H1 = counter bit C1', 'Panneau COMPLET H1 = bit du compteur C1') },
+        { s: 'H2', n: '!C1', c: T('FREE sign H2 = NOT C1', 'Panneau LIBRE H2 = NON C1') }
+      ],
+      params: [{ k: 'arrive', t: T('Cars arriving', 'Voitures qui arrivent'), min: 0, max: 1, st: 0.05 }, { k: 'leave', t: T('Cars leaving', 'Voitures qui partent'), min: 0, max: 1, st: 0.05 },
+        { k: 'out', kind: 'btn', t: T('A car leaves now', 'Une voiture sort maintenant') }, { k: 'obst', kind: 'bool', t: T('Pedestrian under the boom', 'Piéton sous la lisse'), on: T('A pedestrian walks under the boom', 'Un piéton passe sous la lisse'), off: T('The pedestrian has gone', 'Le piéton est parti'), inv: true }],
+      trace: ['B1', 'B2', 'FCH', 'FCB', 'KM1', 'KM2', 'C1', { m: 'ang', t: T('Boom angle', 'Angle de la lisse'), max: 90 }, { m: 'inside', t: T('Cars inside', 'Voitures dedans'), max: 10 }],
+      tests: [
+        { t: T('One car: the boom lifts, the car enters, the boom comes down, the counter shows 1', 'Une voiture : la lisse se lève, la voiture entre, la lisse redescend, le compteur affiche 1'),
+          run: (H) => { H.set('arrive', 0); H.set('leave', 0); H.set('queue', 1); H.until((v) => v.KM1, 2, T('The boom does not lift for the car on B1.', 'La lisse ne se lève pas pour la voiture sur B1.'));
+            H.until((v, m) => m.inside === 1, 15, T('The car never got in.', 'La voiture n\'est jamais entrée.')); H.until((v) => v.FCB && v.X0, 10, T('The boom does not come back down.', 'La lisse ne redescend pas.'));
+            H.ok(H.c.C1 === 1, T(`The counter shows ${H.c.C1 || 0} instead of 1.`, `Le compteur affiche ${H.c.C1 || 0} au lieu de 1.`)); } },
+        { t: T('Twelve cars wait: exactly 10 get in, then FULL and the boom stays down', 'Douze voitures attendent : exactement 10 entrent, puis COMPLET et la lisse reste baissée'),
+          run: (H) => { H.set('arrive', 0); H.set('leave', 0); H.set('queue', 12); H.run(200);
+            H.ok(H.m.inside === 10, T(`${H.m.inside} cars got in instead of 10.`, `${H.m.inside} voitures sont entrées au lieu de 10.`)); H.ok(H.v.H1 && !H.v.H2, T('The FULL sign should be on.', 'Le panneau COMPLET devrait être allumé.')); H.ok(H.v.FCB, T('The boom should stay down.', 'La lisse devrait rester baissée.'));
+            H.set('out', 1); H.run(25); H.ok(H.m.inside === 10 && H.m.queue === 1, T('After one exit, exactly one waiting car should get in.', 'Après une sortie, exactement une voiture en attente devrait entrer.')); } },
+        { t: T('Safety: a pedestrian under the boom while it comes down makes it lift again, without counting a car', 'Sécurité : un piéton sous la lisse pendant la descente la fait remonter, sans compter de voiture'),
+          run: (H) => { H.set('arrive', 0); H.set('leave', 0); H.set('queue', 1); H.until((v) => v.KM2, 30, T('The boom never comes down after the car.', 'La lisse ne redescend jamais après la voiture.')); H.run(0.3);
+            H.set('obst', 1); H.run(0.3); H.ok(H.v.KM1, T('The boom keeps coming down on the pedestrian.', 'La lisse continue de descendre sur le piéton.')); H.run(4); H.set('obst', 0);
+            H.until((v) => v.FCB && v.X0, 15, T('The boom does not come back down once the pedestrian has gone.', 'La lisse ne redescend pas une fois le piéton parti.')); H.ok(H.c.C1 === 1, T(`The counter shows ${H.c.C1} instead of 1: the pedestrian was counted as a car.`, `Le compteur affiche ${H.c.C1} au lieu de 1 : le piéton a été compté comme une voiture.`)); } }
+      ]
     }
+
   ];
 
   // ------------------------------------------------------------------ build: the symbol table and the ladder generated from the Grafcet
@@ -188,7 +389,10 @@
     const vars = P.io.map((x) => Object.assign({}, x));
     P.steps.forEach((t, i) => vars.push({ s: 'X' + i, a: P.addr.step(i), k: 'step', d: t }));
     P.timers.forEach((tm) => vars.push({ s: tm.s, a: tm.a, k: 'timer', pt: tm.pt, step: tm.step, d: T(`Timer ${tm.pt} s from step ${tm.step} (TON)`, `Temporisation ${String(tm.pt).replace('.', ',')} s depuis l'étape ${tm.step} (TON)`), g: `${String(tm.pt)} s/X${tm.step}` }));
+    (P.counters || []).forEach((c) => vars.push({ s: c.s, a: c.a, k: 'counter', pv: c.pv, d: c.d || T(`Counter, bit = 1 when the count reaches ${c.pv}`, `Compteur, bit à 1 quand le comptage atteint ${c.pv}`) }));
+    (P.mems || []).forEach((m) => vars.push({ s: m.s, a: m.a, k: 'mem', d: m.d }));
     vars.push({ s: 'FS', a: P.addr.first[1], name: P.addr.first[0], k: 'sys', d: T('First scan after RUN (system bit)', 'Premier cycle après RUN (bit système)') });
+    if (P.addr.clock) vars.push({ s: 'CLK', a: P.addr.clock[1], name: P.addr.clock[0], k: 'sys', d: T('Clock bit 1 Hz (0.5 s on, 0.5 s off)', 'Bit d\'horloge 1 Hz (0,5 s à 1, 0,5 s à 0)') });
     const byS = Object.fromEntries(vars.map((x) => [x.s, x]));
     const steps = P.steps.map((_, i) => 'X' + i);
     const blanks = [];
@@ -202,7 +406,12 @@
     add(T('Initialisation: on the first scan, activate the initial step X0 and clear the others.', 'Initialisation : au premier cycle, activer l\'étape initiale X0 et désactiver les autres.'), 'FS', [['S', 'X0'], ...steps.slice(1).map((x) => ['R', x])], { kind: 'init' });
     P.trans.forEach((t, k) => add(T(`Transition X${t.f} → X${t.t}: step ${t.f} active AND its receptivity true → activate X${t.t}, deactivate X${t.f}.`, `Transition X${t.f} → X${t.t} : étape ${t.f} active ET réceptivité vraie → activer X${t.t}, désactiver X${t.f}.`), A('X' + t.f, t.r), [['S', 'X' + t.t], ['R', 'X' + t.f]], { kind: 'trans', tr: k }));
     if (P.force) add(P.force.c, P.force.n, [['S', 'X0'], ...steps.slice(1).map((x) => ['R', x])], { kind: 'force' });
+    (P.mems || []).forEach((m) => { add(m.cs || T(`Memory ${m.s}: set`, `Mémoire ${m.s} : mise à 1`), m.set, [['S', m.s]], { kind: 'mem' }); add(m.cr || T(`Memory ${m.s}: reset`, `Mémoire ${m.s} : remise à 0`), m.reset, [['R', m.s]], { kind: 'mem' }); });
     P.timers.forEach((tm) => add(T(`Timer ${tm.s}: counts ${tm.pt} s while step ${tm.step} is active.`, `Temporisation ${tm.s} : compte ${String(tm.pt).replace('.', ',')} s tant que l'étape ${tm.step} est active.`), 'X' + tm.step, [['TON', tm.s]], { kind: 'timer' }));
+    (P.counters || []).forEach((c) => {
+      if (c.cu) add(c.ccu || T(`Counter ${c.s}: +1 on each rising edge`, `Compteur ${c.s} : +1 à chaque front montant`), c.cu, [['CU', c.s]], { kind: 'count' });
+      if (c.cd) add(c.ccd || T(`Counter ${c.s}: −1 on each rising edge`, `Compteur ${c.s} : −1 à chaque front montant`), c.cd, [['CD', c.s]], { kind: 'count' });
+    });
     P.acts.forEach((a) => {
       const s = strip(a.s), st = a.steps ? (a.steps.length > 1 ? O(...a.steps.map((i) => 'X' + i)) : 'X' + a.steps[0]) : null;
       const n = a.n || (a.and ? A(st, a.and) : st);
@@ -218,9 +427,10 @@
   function Sim(P, fill) {
     const B = build(P);
     this.P = P; this.B = B; this.M = MODELS[P.model]; this.fill = fill || null;
-    this.dt = 0.05; this.t = 0; this.first = true; this.acc = {}; this.rp = [];
+    this.dt = 0.05; this.t = 0; this.first = true; this.acc = {}; this.rp = []; this.cnt = {}; this.prev = [];
     this.v = {}; B.vars.forEach((x) => { this.v[x.s] = 0; });
     this.ui = { pressed: {}, latched: {} };
+    B.vars.forEach((x) => { if (x.ui && x.ui.on) this.ui.latched[x.s] = true; });
     this.m = this.M.init(); this.hist = []; this.nextTrace = 0;
     this.sense();
   }
@@ -234,22 +444,25 @@
   Sim.prototype.sense = function () {
     const v = this.v;
     this.B.vars.forEach((x) => { if (x.k === 'in' && x.ui) { const act = x.ui.kind === 'push' ? (this.ui.pressed[x.s] || 0) > this.t : !!this.ui.latched[x.s]; v[x.s] = (x.ui.nc ? !act : act) ? 1 : 0; } });
-    Object.assign(v, this.M.sense(this.m, v));
+    Object.assign(v, this.M.sense(this.m, v, this));
   };
   Sim.prototype.step = function () {
     const v = this.v;
     this.sense();
     v.FS = this.first ? 1 : 0;
+    if ('CLK' in v) v.CLK = (this.t % 1) < 0.5 ? 1 : 0;
     this.B.rungs.forEach((r, i) => {
       const pw = this.ev(r.n); this.rp[i] = pw;
       r.o.forEach(([op, tg]) => {
         const s = this.resolve(tg); if (!s || !(s in v)) return;
         if (op === '=') v[s] = pw; else if (op === 'S') { if (pw) v[s] = 1; } else if (op === 'R') { if (pw) v[s] = 0; }
+        else if (op === 'CU' || op === 'CD') { const c = this.B.byS[s]; if (pw && !this.prev[i]) this.cnt[s] = Math.max(0, (this.cnt[s] || 0) + (op === 'CU' ? 1 : -1)); v[s] = (this.cnt[s] || 0) >= c.pv ? 1 : 0; }
         else if (op === 'TON') { const tm = this.B.byS[s]; this.acc[s] = pw ? Math.min((this.acc[s] || 0) + this.dt, tm.pt + 1) : 0; v[s] = this.acc[s] >= tm.pt - 1e-9 ? 1 : 0; }
       });
+      this.prev[i] = pw;
     });
     this.first = false;
-    this.M.step(this.m, v, this.dt);
+    this.M.step(this.m, v, this.dt, this);
     this.t += this.dt;
     if (this.t >= this.nextTrace) {                                        // the timing diagram: one point every 0.25 s, the last 60 s
       this.nextTrace = this.t + 0.25;
@@ -266,7 +479,7 @@
       const s = new Sim(P, fill);
       const fail = (msg) => { const e = new Error('test'); e.msg = msg; throw e; };
       const H = {
-        get v() { return s.v; }, get m() { return s.m; },
+        get v() { return s.v; }, get m() { return s.m; }, get c() { return s.cnt; },
         press: (x) => s.press(x, 0.5), toggle: (x, on) => s.toggle(x, on), set: (k, val) => { s.m[k] = val; },
         run(sec, inv) { const n = Math.round(sec / s.dt); for (let i = 0; i < n; i++) { s.step(); if (s.m.hazard) fail(s.m.hazard); if (inv) { const r = inv(s.v, s.m); if (r) fail(r); } } },
         until(cond, max, msg) { const t0 = s.t; while (s.t - t0 < max) { s.step(); if (s.m.hazard) fail(s.m.hazard); if (cond(s.v, s.m)) return s.t - t0; } return fail(msg); },
