@@ -68,9 +68,10 @@
       return g;
     }
 
-    // ------------------------------------------------------------------ the page frame: three tabs
+    // ------------------------------------------------------------------ the page frame: four tabs
     const TABS = [['catalogue', L('Catalogue', 'Catalogue'), L(`${D.PARTS.length} components, robotics and industrial`, `${D.PARTS.length} composants, robotique et industrie`)],
       ['bench', L('Wiring bench', 'Banc de câblage'), L(`${D.EX.length} exercises, or wire freely`, `${D.EX.length} exercices, ou câblage libre`)],
+      ['auto', L('PLCs and networks', 'Automates et réseaux'), L('Siemens, Schneider, Allen-Bradley… PROFINET, Modbus, EtherCAT', 'Siemens, Schneider, Allen-Bradley… PROFINET, Modbus, EtherCAT')],
       ['rules', L('Rules of good wiring', 'Règles du bon câblage'), L('What the bench checks, and why', 'Ce que le banc vérifie, et pourquoi')]];
     const tabs = h(`<div class="cp-tabs" role="tablist">${TABS.map(([id, t, s]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="false"><strong>${esc(t)}</strong><small>${esc(s)}</small></button>`).join('')}</div>`);
     main.appendChild(tabs);
@@ -212,6 +213,18 @@
           logic: (v) => { v.M = (v.M || v.I0) && v.I1 && v.I2; v.Q0 = v.M; },
           say: (v) => (!v.I2 ? L('Emergency stop pressed: Q0 = 0, the motor cannot start. Release it to restart.', 'Arrêt d\'urgence enfoncé : Q0 = 0, le moteur ne peut pas démarrer. Déverrouillez-le pour redémarrer.') : v.Q0 ? L('Q0 = 1: the contactor is closed, the motor runs. It keeps running when you release Start (self-holding).', 'Q0 = 1 : le contacteur est fermé, le moteur tourne. Il continue quand on relâche Marche (auto-maintien).') : L('Q0 = 0: the motor is stopped. Press Start.', 'Q0 = 0 : le moteur est arrêté. Appuyez sur Marche.')) },
         pneu: { inputs: [], auto: 2000, logic: (v) => {}, say: (v) => (v.Q0 ? L('Q0 = 1: the valve coil is on, air goes to port 1, the cylinder goes out.', 'Q0 = 1 : la bobine du distributeur est alimentée, l\'air va à l\'orifice 1, le vérin sort.') : L('Q0 = 0: the spring brings the valve back, air goes to port 2, the cylinder goes in.', 'Q0 = 0 : le ressort ramène le distributeur, l\'air va à l\'orifice 2, le vérin rentre.')) }
+,
+        // the same programs on the real PLCs: names = the addresses printed on that PLC (I0 → %I0.0 on an S7-1200, I1 on a LOGO!…)
+        logo1: { names: { I0: 'I1', I1: 'I2', I2: 'I3', I3: 'I4', Q0: 'Q1', Q1: 'Q2', Q2: 'Q3', Q3: 'Q4' }, inputs: [{ iid: 'sen', in: 'I0', kind: 'toggle', t: L('Metal part in front of the sensor (I1)', 'Pièce métallique devant le capteur (I1)') }, { iid: 'pb', in: 'I1', kind: 'push', t: L('Press the green button (I2)', 'Appuyer sur le bouton vert (I2)') }],
+          logic: (v) => { v.Q0 = v.I0 || v.I1; }, say: (v) => (v.Q0 ? L('Q1 = I1 OR I2 = 1: the green light is on. In LOGO! Soft Comfort: an OR block (≥1) between I1, I2 and Q1.', 'Q1 = I1 OU I2 = 1 : le voyant vert est allumé. Dans LOGO! Soft Comfort : un bloc OU (≥1) entre I1, I2 et Q1.') : L('Q1 = 0: the light is off. Act on an input.', 'Q1 = 0 : le voyant est éteint. Agissez sur une entrée.')) },
+        s7motor: { names: { I0: '%I0.0', I1: '%I0.1', I2: '%I0.2', I3: '%I0.3', Q0: '%Q0.0', Q1: '%Q0.1', Q2: '%Q0.2', Q3: '%Q0.3' }, inputs: [{ iid: 'start', in: 'I0', kind: 'push', t: L('Start (%I0.0)', 'Marche (%I0.0)') }, { iid: 'stop', in: 'I1', kind: 'push', nc: true, t: L('Stop (%I0.1, NC)', 'Arrêt (%I0.1, NF)') }, { iid: 'es', in: 'I2', kind: 'toggle', nc: true, t: L('Emergency stop (%I0.2, latching)', 'Arrêt d\'urgence (%I0.2, accrochage)') }],
+          logic: (v) => { v.M = (v.M || v.I0) && v.I1 && v.I2; v.Q0 = v.M; },
+          say: (v) => (!v.I2 ? L('Emergency stop pressed: %Q0.0 = 0, the motor cannot start.', 'Arrêt d\'urgence enfoncé : %Q0.0 = 0, le moteur ne peut pas démarrer.') : v.Q0 ? L('%Q0.0 = 1: self-holding rung in TIA Portal: ( %I0.0 OR %Q0.0 ) AND %I0.1 AND %I0.2 → %Q0.0.', '%Q0.0 = 1 : réseau d\'auto-maintien dans TIA Portal : ( %I0.0 OU %Q0.0 ) ET %I0.1 ET %I0.2 → %Q0.0.') : L('%Q0.0 = 0: the motor is stopped. Press Start.', '%Q0.0 = 0 : le moteur est arrêté. Appuyez sur Marche.')) },
+        m221vfd: { names: { I0: '%I0.0', I1: '%I0.1', I2: '%I0.2', I3: '%I0.3', Q0: '%Q0.0', Q1: '%Q0.1', Q2: '%Q0.2', Q3: '%Q0.3' }, inputs: [{ iid: 'start', in: 'I0', kind: 'push', t: L('Start (%I0.0)', 'Marche (%I0.0)') }, { iid: 'stop', in: 'I1', kind: 'push', nc: true, t: L('Stop (%I0.1, NC)', 'Arrêt (%I0.1, NF)') }],
+          logic: (v) => { v.M = (v.M || v.I0) && v.I1; v.Q0 = v.M; },
+          say: (v) => (v.Q0 ? L('%Q0.0 = 1 → DI1 of the drive: run forward. The drive ramps the motor up to its preset speed (acceleration ramp, no current peak).', '%Q0.0 = 1 → DI1 du variateur : marche avant. Le variateur accélère le moteur jusqu\'à sa vitesse présélectionnée (rampe d\'accélération, sans pic de courant).') : L('%Q0.0 = 0: DI1 is off, the drive ramps the motor down. Press Start.', '%Q0.0 = 0 : DI1 est à 0, le variateur décélère le moteur. Appuyez sur Marche.')) },
+        ab850: { names: { I0: 'I-00', I1: 'I-01', I2: 'I-02', I3: 'I-03', Q0: 'O-00', Q1: 'O-01', Q2: 'O-02', Q3: 'O-03' }, inputs: [{ iid: 'sen', in: 'I0', kind: 'toggle', t: L('A box in front of the photocell (I-00)', 'Un carton devant la cellule (I-00)') }],
+          logic: (v) => { v.Q0 = v.I0; }, say: (v) => (v.Q0 ? L('_IO_EM_DO_00 = _IO_EM_DI_00 = 1: the valve switches, the cylinder pushes the box out.', '_IO_EM_DO_00 = _IO_EM_DI_00 = 1 : le distributeur commute, le vérin éjecte le carton.') : L('O-00 = 0: no box, the cylinder stays in.', 'O-00 = 0 : pas de carton, le vérin reste rentré.')) }
       };
       function ioEval() {
         const P = PLC[ex && ex.id]; if (!P || !io) return;
@@ -364,7 +377,7 @@
         const item = (i) => `<li class="${i.sev}" data-pins="${esc(i.pins.join(' '))}">${esc(i.msg[FR ? 1 : 0])}</li>`;
         const P = running && io && PLC[ex && ex.id];
         const plc = P ? `<div class="cp-plc">${P.inputs.length ? `<p class="cp-plc-h">${L('Act on the inputs (here or by clicking the part in 3D):', 'Agissez sur les entrées (ici ou en cliquant la pièce en 3D) :')}</p><div class="cp-plc-b">${P.inputs.map((d) => `<button type="button" data-press="${d.iid}" class="${io.pressed.has(d.iid) || io.latched.has(d.iid) ? 'on' : ''}">${esc(d.t)}</button>`).join('')}</div>` : ''}
-          <p class="cp-io">${['I0', 'I1', 'I2', 'I3'].map((n) => `<span class="${io[n] ? 'on' : ''}">${n}</span>`).join('')}<b>→</b>${['Q0', 'Q1', 'Q2', 'Q3'].map((n) => `<span class="q ${io[n] ? 'on' : ''}">${n}</span>`).join('')}</p><p class="cp-plc-say">${esc(P.say(io))}</p></div>` : '';
+          <p class="cp-io">${['I0', 'I1', 'I2', 'I3'].map((n) => `<span class="${io[n] ? 'on' : ''}">${(P.names && P.names[n]) || n}</span>`).join('')}<b>→</b>${['Q0', 'Q1', 'Q2', 'Q3'].map((n) => `<span class="q ${io[n] ? 'on' : ''}">${(P.names && P.names[n]) || n}</span>`).join('')}</p><p class="cp-plc-say">${esc(P.say(io))}</p></div>` : '';
         checks.innerHTML = (simRes ? `<p class="cp-sim ${simRes.k}">${simRes.k === 'ok' ? '⚡ ' : simRes.k === 'fail' ? '💥 ' : '⏸ '}${esc(simRes.m)}</p>` : '') + plc + (ex ? `<h3>${L('Goals', 'Objectifs')} <small>${goals.filter((g) => g[1]).length}/${goals.length}</small></h3><ul class="cp-goals">${goals.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(tx(t))}</li>`).join('')}</ul>` : '')
           + (done ? `<p class="cp-win">${L('Well done: every goal is reached and nothing is dangerous.', 'Bravo : tous les objectifs sont atteints et rien n\'est dangereux.')}${warns.length ? ' ' + L('Read the remarks below: they are good practice.', 'Lisez les remarques ci-dessous : ce sont de bonnes pratiques.') : ''}</p>` : '')
           + `<h3>${L('Checks', 'Vérifications')}</h3>`
@@ -445,7 +458,77 @@
       return { render, load, addPart };
     })();
 
-    // ------------------------------------------------------------------ 3. the rules of good wiring
+    // ------------------------------------------------------------------ 3. industrial automation: the brands, their PLCs, the networks they speak
+    const BRANDS = [
+      ['Siemens', L('Germany', 'Allemagne'), 'LOGO! 8 → S7-1200 → S7-1500 → ET 200SP CPU', 'TIA Portal (STEP 7, WinCC)', 'PROFINET, PROFIBUS', '%I0.0, %Q0.0, %MW10', 's71200'],
+      ['Schneider Electric', L('France', 'France'), 'Modicon M221 → M241/M251 → M262 → M580', 'EcoStruxure Machine Expert (Basic), Control Expert', 'Modbus TCP/RTU, EtherNet/IP, CANopen', '%I0.0, %Q0.0, %MW10', 'm221'],
+      ['Rockwell Automation (Allen-Bradley)', L('USA', 'États-Unis'), 'Micro800 → CompactLogix → ControlLogix', 'Connected Components Workbench, Studio 5000', 'EtherNet/IP (CIP), DeviceNet', L('tags: Start_PB, Motor_Run', 'tags : Start_PB, Motor_Run'), 'micro850'],
+      ['Mitsubishi Electric', L('Japan', 'Japon'), 'MELSEC iQ-F (FX5U) → iQ-R', 'GX Works3', 'CC-Link IE, SLMP, Modbus TCP', L('X0, Y0 (octal), M0, D0', 'X0, Y0 (octal), M0, D0'), ''],
+      ['Omron', L('Japan', 'Japon'), 'CP2E → NX1P → NJ/NX', 'CX-Programmer, Sysmac Studio', 'EtherNet/IP, EtherCAT', L('0.00, 100.00 or variables', '0.00, 100.00 ou variables'), 'cp2e'],
+      ['Beckhoff', L('Germany', 'Allemagne'), L('Embedded PCs CX, industrial PCs', 'PC embarqués CX, PC industriels'), 'TwinCAT 3 (in Visual Studio)', 'EtherCAT', L('IEC variables, %IX0.0', 'variables IEC, %IX0.0'), ''],
+      ['ABB · WAGO · Phoenix Contact · ifm…', L('Europe', 'Europe'), 'AC500, PFC200, PLCnext…', L('CODESYS (shared by hundreds of brands)', 'CODESYS (commun à des centaines de marques)'), 'PROFINET, EtherCAT, Modbus', L('IEC variables', 'variables IEC'), '']
+    ];
+    const NETS = [
+      ['Modbus RTU / TCP', 'Modicon 1979, Modbus Organization', L('RS-485 (up to ≈ 115 kbit/s, 1200 m) / Ethernet, port 502', 'RS-485 (jusqu\'à ≈ 115 kbit/s, 1200 m) / Ethernet, port 502'), L('master asks, slave answers: registers and coils; no real-time', 'le maître demande, l\'esclave répond : registres et bits ; pas de temps réel'), L('every brand; drives, meters, sensors', 'toutes les marques ; variateurs, compteurs, capteurs')],
+      ['PROFINET', 'PI (Siemens)', L('Ethernet 100 Mbit/s, green cable, RJ45 or M12', 'Ethernet 100 Mbit/s, câble vert, RJ45 ou M12'), L('RT: cycles of 1–10 ms; IRT: down to 31.25 µs for motion', 'RT : cycles de 1 à 10 ms ; IRT : jusqu\'à 31,25 µs pour l\'axe'), L('Siemens and most European devices', 'Siemens et la plupart des appareils européens')],
+      ['EtherNet/IP', 'ODVA (Rockwell)', L('standard Ethernet, CIP protocol', 'Ethernet standard, protocole CIP'), L('cyclic I/O every 1–100 ms (RPI); CIP Safety, CIP Motion', 'E/S cycliques toutes les 1 à 100 ms (RPI) ; CIP Safety, CIP Motion'), L('Allen-Bradley, Omron, most American devices', 'Allen-Bradley, Omron, la plupart des appareils américains')],
+      ['EtherCAT', 'ETG (Beckhoff)', L('Ethernet frame read and written on the fly by each node', 'trame Ethernet lue et écrite au vol par chaque nœud'), L('cycles ≤ 100 µs, jitter < 1 µs: multi-axis motion, robots', 'cycles ≤ 100 µs, gigue < 1 µs : multi-axes, robots'), L('Beckhoff, Omron, servo drives, robot joints', 'Beckhoff, Omron, servovariateurs, articulations de robots')],
+      ['PROFIBUS DP', 'PI (Siemens)', L('RS-485 purple cable, up to 12 Mbit/s', 'RS-485 câble violet, jusqu\'à 12 Mbit/s'), L('cyclic I/O; still in many existing plants', 'E/S cycliques ; encore dans beaucoup d\'usines existantes'), L('older Siemens installations, process (PA)', 'anciennes installations Siemens, process (PA)')],
+      ['CANopen', 'CiA', L('CAN bus, up to 1 Mbit/s (40 m)', 'bus CAN, jusqu\'à 1 Mbit/s (40 m)'), L('object dictionary, PDO/SDO; robust and cheap', 'dictionnaire d\'objets, PDO/SDO ; robuste et bon marché'), L('drives, mobile machines, medical, Schneider', 'variateurs, engins mobiles, médical, Schneider')],
+      ['CC-Link IE', 'CLPA (Mitsubishi)', L('Gigabit Ethernet, TSN', 'Ethernet Gigabit, TSN'), L('fast cyclic I/O and motion', 'E/S cycliques rapides et axes'), L('Mitsubishi, Asian factories', 'Mitsubishi, usines asiatiques')],
+      ['IO-Link', 'IEC 61131-9', L('point to point, 3-wire unshielded cable, 20 m', 'point à point, câble 3 fils non blindé, 20 m'), L('4.8 / 38.4 / 230.4 kbit/s: value + settings + diagnostics of one sensor', '4,8 / 38,4 / 230,4 kbit/s : valeur + réglages + diagnostic d\'un capteur'), L('smart sensors through an IO-Link master', 'capteurs intelligents via un maître IO-Link')],
+      ['AS-Interface', 'AS-International', L('2-wire yellow flat cable: power and data', 'câble plat jaune 2 fils : énergie et données'), L('simple binary sensors and actuators, ≈ 5 ms', 'capteurs et actionneurs tout-ou-rien simples, ≈ 5 ms'), L('conveyors, packaging', 'convoyeurs, emballage')],
+      ['OPC UA', 'OPC Foundation, IEC 62541', L('Ethernet, TCP, client/server or pub/sub', 'Ethernet, TCP, client/serveur ou pub/sub'), L('secure, self-describing data model; not for hard real-time', 'sécurisé, modèle de données auto-descriptif ; pas pour le temps réel dur'), L('PLC ↔ SCADA, MES, robots, cloud (Industry 4.0)', 'automate ↔ SCADA, MES, robots, cloud (Industrie 4.0)')],
+      ['MQTT', 'OASIS', L('TCP over Ethernet / 4G, through a broker', 'TCP sur Ethernet / 4G, via un broker'), L('publish/subscribe, very light', 'publication/abonnement, très léger'), L('IIoT: sending data to the cloud and dashboards', 'IIoT : envoyer les données vers le cloud et des tableaux de bord')]
+    ];
+    const LEVELS = [
+      ['4', L('ERP: the company (orders, stock)', 'ERP : l\'entreprise (commandes, stock)'), 'SAP, Odoo'],
+      ['3', L('MES: the plant (production orders, traceability, OEE)', 'MES : l\'usine (ordres de fabrication, traçabilité, TRS)'), 'OPC UA, SQL, MQTT'],
+      ['2', L('Supervision: SCADA and HMI screens, alarms, history', 'Supervision : SCADA et écrans IHM, alarmes, historique'), 'WinCC, Ignition, AVEVA, OPC UA'],
+      ['1', L('Control: PLCs, robot and motion controllers', 'Commande : automates, contrôleurs de robots et d\'axes'), 'PROFINET, EtherNet/IP, EtherCAT'],
+      ['0', L('Field: sensors, valves, drives, motors', 'Terrain : capteurs, distributeurs, variateurs, moteurs'), L('24 V wires, IO-Link, AS-i', 'fils 24 V, IO-Link, AS-i')]
+    ];
+    const LANGS = [
+      ['LD', L('Ladder diagram', 'Langage à contacts (Ladder)'), L('Contacts and coils, like a relay schematic. The most used in the world, easy to troubleshoot online.', 'Des contacts et des bobines, comme un schéma à relais. Le plus utilisé au monde, facile à dépanner en ligne.')],
+      ['FBD', L('Function block diagram', 'Blocs fonctionnels (FBD/LOGIGRAMME)'), L('Logic gates and blocks wired together (AND, OR, timers, PID). LOGO! is programmed like this.', 'Des portes logiques et des blocs reliés (ET, OU, temporisations, PID). Le LOGO! se programme ainsi.')],
+      ['ST / SCL', L('Structured text', 'Texte structuré'), L('A Pascal-like language: IF, FOR, CASE. Best for calculations and recipes.', 'Un langage proche du Pascal : IF, FOR, CASE. Idéal pour les calculs et les recettes.')],
+      ['SFC / Grafcet', L('Sequential function chart', 'Grafcet (diagramme fonctionnel en séquence)'), L('Steps and transitions: the language of sequences, taught everywhere in France (IEC 60848).', 'Des étapes et des transitions : le langage des séquences, enseigné partout en France (IEC 60848).')],
+      ['IL', L('Instruction list', 'Liste d\'instructions'), L('Assembly-like, removed from the standard in 2013; still found in old programs.', 'Proche de l\'assembleur, retiré de la norme en 2013 ; encore dans d\'anciens programmes.')]
+    ];
+    const MORE = [
+      [L('Safety', 'Sécurité'), L('A dangerous machine follows the Machinery Directive / Regulation: risk assessment, then safety functions rated PL a–e (ISO 13849-1) or SIL 1–3 (IEC 62061). Emergency stop by a safety relay or a safety PLC, drives stopped by STO (Safe Torque Off).', 'Une machine dangereuse suit la directive / le règlement Machines : analyse de risques, puis fonctions de sécurité notées PL a–e (ISO 13849-1) ou SIL 1–3 (IEC 62061). Arrêt d\'urgence par relais ou automate de sécurité, variateurs arrêtés par STO (Safe Torque Off).')],
+      [L('Drives', 'Variateurs'), L('A frequency drive makes a 3-phase motor variable speed; a servo drive with an encoder makes it a precise axis (position, speed, torque). The PLC talks to them over the network.', 'Un variateur de fréquence rend un moteur triphasé à vitesse variable ; un servovariateur avec codeur en fait un axe précis (position, vitesse, couple). L\'automate leur parle par le réseau.')],
+      [L('HMI and SCADA', 'IHM et SCADA'), L('The HMI is the screen of one machine; SCADA supervises a whole plant (alarms, trends, reports). Both read and write PLC variables, usually over OPC UA or the native protocol.', 'L\'IHM est l\'écran d\'une machine ; le SCADA supervise toute une usine (alarmes, courbes, rapports). Les deux lisent et écrivent les variables de l\'automate, souvent en OPC UA ou dans le protocole natif.')],
+      [L('The scan cycle', 'Le cycle automate'), L('A PLC repeats forever: read all inputs → run the program → write all outputs, typically every 1–20 ms. An input shorter than one cycle can be missed: use a fast counter input.', 'Un automate répète sans fin : lire toutes les entrées → exécuter le programme → écrire toutes les sorties, typiquement toutes les 1 à 20 ms. Une impulsion plus courte qu\'un cycle peut être ratée : utilisez une entrée de comptage rapide.')],
+      [L('Robots in the cell', 'Les robots dans la cellule'), L('A robot (FANUC, ABB, KUKA, Yaskawa, Stäubli, UR) has its own controller; the PLC drives the cell and exchanges with it signals and data over PROFINET or EtherNet/IP: "part ready", "program 3", "cycle done".', 'Un robot (FANUC, ABB, KUKA, Yaskawa, Stäubli, UR) a son propre contrôleur ; l\'automate pilote la cellule et échange avec lui des signaux et des données en PROFINET ou EtherNet/IP : « pièce prête », « programme 3 », « cycle fini ».')]
+    ];
+    const NP = panes.auto;
+    const pName = (id) => (id && D.byId[id] ? `<button type="button" class="cp-link" data-sheet="${id}">${esc(tx(D.byId[id].n))}</button>` : '');
+    NP.innerHTML = `<p class="cp-rlead">${L('A real machine is not one board: it is a PLC from a big brand, its 24 V field devices, drives, a screen, a safety relay, and networks to tie them together. Here is the map, with the parts you can open and wire on the bench.', 'Une vraie machine, ce n\'est pas une carte : c\'est un automate d\'une grande marque, ses appareils de terrain en 24 V, des variateurs, un écran, un relais de sécurité, et des réseaux pour relier le tout. Voici la carte, avec les composants que vous pouvez ouvrir et câbler sur le banc.')}</p>
+      <h3>${L('The automation pyramid', 'La pyramide de l\'automatisation')}</h3>
+      <ol class="cp-pyr">${LEVELS.map(([n, t, x]) => `<li style="--k:${n}"><b>${n}</b><span>${esc(t)}</span><small>${esc(x)}</small></li>`).join('')}</ol>
+      <h3>${L('The PLC brands', 'Les marques d\'automates')}</h3>
+      <div class="cp-tw"><table class="cp-tab"><thead><tr><th>${L('Brand', 'Marque')}</th><th>${L('From small to big', 'Du plus petit au plus gros')}</th><th>${L('Software', 'Logiciel')}</th><th>${L('Native networks', 'Réseaux natifs')}</th><th>${L('Addresses', 'Adresses')}</th></tr></thead>
+      <tbody>${BRANDS.map(([b, c, r, sw, n, a, id]) => `<tr><td><strong>${esc(b)}</strong><br><small>${esc(c)}</small>${id ? '<br>' + pName(id) : ''}</td><td>${esc(r)}</td><td>${esc(sw)}</td><td>${esc(n)}</td><td><code>${esc(a)}</code></td></tr>`).join('')}</tbody></table></div>
+      <p class="cp-rlead">${L('On the bench: the Siemens LOGO! 8 and S7-1200, the Schneider M221, the Allen-Bradley Micro850 and the Omron CP2E, with the terminals printed on them. Complete projects (tank, generator transfer, star-delta compressor) with Grafcet, ladder and simulation are on the <a href="automation.html">automation projects</a> page.', 'Sur le banc : les Siemens LOGO! 8 et S7-1200, le Schneider M221, l\'Allen-Bradley Micro850 et l\'Omron CP2E, avec les bornes imprimées dessus. Des projets complets (réservoir, inverseur de sources, compresseur étoile-triangle) avec Grafcet, ladder et simulation sont sur la page <a href="automation-fr.html">projets d\'automatisme</a>.')}
+        <button type="button" class="btn" data-cat="plc">${L('See the PLCs', 'Voir les automates')}</button> <button type="button" class="btn" data-cat="net">${L('Drives, HMI, networks, safety', 'Variateurs, IHM, réseaux, sécurité')}</button></p>
+      <h3>${L('Industrial networks and protocols', 'Réseaux et protocoles industriels')}</h3>
+      <div class="cp-tw"><table class="cp-tab"><thead><tr><th>${L('Protocol', 'Protocole')}</th><th>${L('Physical layer', 'Support physique')}</th><th>${L('How it works, speed', 'Fonctionnement, vitesse')}</th><th>${L('Where you find it', 'Où on le trouve')}</th></tr></thead>
+      <tbody>${NETS.map(([p, o, ph, how, wh]) => `<tr><td><strong>${esc(p)}</strong><br><small>${esc(o)}</small></td><td>${esc(ph)}</td><td>${esc(how)}</td><td>${esc(wh)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="cp-rlead">${L('Fieldbuses (PROFINET, EtherNet/IP, EtherCAT…) carry the I/O every few milliseconds; OPC UA and MQTT carry the data up to supervision and the cloud. The <a href="learn-comms.html">communication course</a> explains UART, CAN, RS-485 and Modbus frame by frame.', 'Les bus de terrain (PROFINET, EtherNet/IP, EtherCAT…) transportent les E/S toutes les quelques millisecondes ; OPC UA et MQTT remontent les données vers la supervision et le cloud. Le <a href="learn-comms-fr.html">cours de communication</a> explique UART, CAN, RS-485 et Modbus trame par trame.')}</p>
+      <h3>${L('The five languages of IEC 61131-3', 'Les cinq langages de l\'IEC 61131-3')}</h3>
+      <ol class="cp-rules">${LANGS.map(([a, t, d]) => `<li><strong>${esc(a)} — ${esc(t)}</strong><p>${esc(d)}</p></li>`).join('')}</ol>
+      <h3>${L('Also part of automation', 'Fait aussi partie de l\'automatisme')}</h3>
+      <ol class="cp-rules">${MORE.map(([t, d]) => `<li><strong>${esc(t)}</strong><p>${esc(d)}</p></li>`).join('')}</ol>
+      <p class="cp-rlead"><button type="button" class="btn" data-go="bench">${L('Wire a real PLC on the bench', 'Câbler un vrai automate sur le banc')}</button></p>`;
+    NP.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-cat]'), sh = e.target.closest('[data-sheet]');
+      if (c) { cv.fam = 'ind'; cv.cat = c.dataset.cat; renderCatalogue(); go('catalogue'); }
+      else if (sh) { show('catalogue'); openSheet(sh.dataset.sheet); }
+      else if (e.target.closest('[data-go]')) { bench.load('s7motor'); go('bench'); }
+    });
+
+    // ------------------------------------------------------------------ 4. the rules of good wiring
     const RULES = [
       ['loop', L('Every circuit is a loop', 'Tout circuit est une boucle'), L('Current leaves the + of a supply, goes through the part and must come back to the − (GND, 0 V) of the same supply. No way back, no current: the part does nothing.', 'Le courant part du + d\'une alimentation, traverse le composant et doit revenir au − (GND, 0 V) de la même alimentation. Pas de chemin de retour, pas de courant : le composant ne fait rien.')],
       ['gnd', L('One common ground', 'Une masse commune'), L('A signal is a voltage measured from GND. A board and a module powered by different supplies must have their GNDs joined, or the signal means nothing: shaking servos, random readings.', 'Un signal est une tension mesurée par rapport à la GND. Une carte et un module alimentés par des alimentations différentes doivent avoir leurs GND reliées, sinon le signal ne veut rien dire : servos qui tremblent, lectures au hasard.')],
@@ -464,7 +547,7 @@
     panes.rules.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go('bench'); });
 
     // ------------------------------------------------------------------ start: the tab of the address, or a part sheet (#part=uno)
-    const fromHash = () => { const hs = location.hash.slice(1); if (hs.startsWith('part=')) { show('catalogue'); openSheet(hs.slice(5)); } else show(hs || 'catalogue'); };
+    const fromHash = () => { const hs = location.hash.slice(1); if (hs.startsWith('part=')) { show('catalogue'); openSheet(hs.slice(5)); } else if (hs.startsWith('bench=') && D.EX.some((x) => x.id === hs.slice(6))) { bench.load(hs.slice(6)); show('bench'); } else show(hs || 'catalogue'); };
     window.addEventListener('hashchange', fromHash);
     fromHash();
   }

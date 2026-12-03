@@ -12,7 +12,7 @@
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   const amps = (a) => (a < 1 ? Math.round(a * 1000) + ' mA' : f1(a) + ' A');
   const T = (en, fr) => [en, fr];
-  const frn = (s) => s.replace(/(\d)\.(\d)/g, '$1,$2');           // 3.3 V → 3,3 V in the French messages
+  const frn = (s) => s.replace(/(^|[^\w.])(\d+)\.(\d)(?!\d)/g, '$1$2,$3');   // not in terminal names such as I0.0, Q0.5 or Omron 100.00           // 3.3 V → 3,3 V in the French messages
 
   function uf(keys) {
     const p = {}; keys.forEach((k) => { p[k] = k; });
@@ -62,6 +62,7 @@
         let on;
         if (q.k === 'spnp') on = volt(q.iid + '.BN') >= 10;
         else if (isUsb(q.iid)) on = true;
+        else if (q.sup) on = volt(q.iid + '.' + q.sup) >= pins[q.iid + '.' + q.sup].min - 0.01;   // outputs fed by their own supply (3L+, V0+…)
         else { const vs = vinsOf(q.iid); on = !vs.length || vs.some((vk) => volt(vk) >= pins[vk].min - 0.01 && !(q.P.id === 'l298n' && volt(vk) < 7)); }
         if (on) { live.add(k); changed = true; }
       });
@@ -293,9 +294,10 @@
         else if (n.some((o) => o.k === 'vout')) add('warn', `${who(k)[0]} is wired straight to +24 V: it is always ON. Put a button, a contact or a sensor in between.`, `${who(k)[1]} est reliée directement au +24 V : elle est toujours à 1. Mettez un bouton, un contact ou un capteur entre les deux.`, [k]);
         else if (g.some((o) => o.k === 'gnd')) add('warn', `${who(k)[0]} is switched to 0 V: this (sinking) input only reacts to +24 V.`, `${who(k)[1]} est commutée vers le 0 V : cette entrée (type sink) ne réagit qu'au +24 V.`, [k]);
         else if (!g.some((o) => (o.k === 'vout' || o.k === 'spnp' || o.k === 'plcout'))) add('warn', `${who(k)[0]} is connected to nothing that can give +24 V.`, `${who(k)[1]} n'est reliée à rien qui puisse donner +24 V.`, [k]);
-        const cm = q.P.pins.find((o) => o.inCommon);
+        const cm = q.com ? q.P.pins.find((o) => o.id === q.com) : q.P.pins.find((o) => o.inCommon);
         if (cm) { const ck = q.iid + '.' + cm.id; if (!grp(ck).some((o) => o.k === 'gnd' && !o.inCommon)) add('err', `The input common ${who(ck)[0]} is not on 0 V: the inputs have no reference and read nothing.`, `Le commun des entrées ${who(ck)[1]} n'est pas au 0 V : les entrées n'ont pas de référence et ne lisent rien.`, [ck], 'cm' + q.iid); }
       }
+      if (q.k === 'plcout' && q.sup && wiredPins.has(k) && !live.has(k)) { const sk = q.iid + '.' + q.sup; add('warn', `The outputs of ${name(q.iid)[0]} have no supply: ${who(sk)[0]} must get +24 V (and its 0 V terminal 0 V). The program runs, the LEDs light up, but nothing comes out.`, `Les sorties de ${name(q.iid)[1]} n'ont pas d'alimentation : ${who(sk)[1]} doit recevoir +24 V (et sa borne 0 V le 0 V). Le programme tourne, les LED s'allument, mais rien ne sort.`, [sk], 'sup' + q.iid); }
       if (q.k === 'spnp' && wiredPins.has(k) && grp(k).some((o) => o.k === 'gnd')) add('err', `${who(k)[0]} is tied to 0 V: when it detects, its output is short-circuited.`, `${who(k)[1]} est reliée au 0 V : quand il détecte, sa sortie est en court-circuit.`, [k]);
       if (q.k === 'snpn' && wiredPins.has(k) && grp(k).some((o) => o.k === 'vout')) add('err', `${who(k)[0]} is tied to +24 V: when it detects, its output is short-circuited.`, `${who(k)[1]} est reliée au +24 V : quand il détecte, sa sortie est en court-circuit.`, [k]);
       if (q.k === 'mains' && wiredPins.has(k)) {

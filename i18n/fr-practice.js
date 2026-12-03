@@ -61,6 +61,8 @@ RA.add({
  "pcwt206u70": "Du vrai code et de vrais robots, étape par étape, jusqu'à un projet terminé.",
  "r4125qii80": "Composants et câblage",
  "4s9f6xvo04": "56 vraies pièces, de l'ESP32 à l'automate, et un banc de câblage qui vérifie chaque fil : tensions, courant, masses, bus, 24 V et air.",
+ "4h6zr1rdd1": "Projets d'automatisme sur de vrais automates",
+ "26yyipl11hs": "Six installations — château d'eau, inverseur de sources, compresseur, poste de relevage, feux, parking — sur Siemens, Schneider, Omron, Allen-Bradley et Mitsubishi : câblage, Grafcet, ladder, ST, simulation et vérifications.",
  "r1vxgt0476": "Coder un bras robot en Python",
  "2dy83e7d8te": "Modèles direct et inverse, un moteur DH, des trajectoires, puis un vrai bras à servos.",
  "znjwbqfu1s": "Projets guidés",
