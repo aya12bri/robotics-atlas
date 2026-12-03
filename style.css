@@ -2551,3 +2551,7 @@ body.compare { --cmpw: 1120px; }
 .au-res li small { color: var(--text); }
 @media (max-width: 1000px) { .au-simgrid { grid-template-columns: 1fr; } .au-side { flex-direction: row; flex-wrap: wrap; } .au-door, .au-plcbox { flex: 1 1 16rem; } }
 @media (max-width: 800px) { .au-cards, .au-two { grid-template-columns: 1fr; } .au-clock { margin-left: 0; } .au-bar { top: 3.8rem; } }
+/* ---------- automation course labs (learn-plc-widgets.js) ---------- */
+.pl-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pl-btns .btn.sm { padding: 0.4rem 0.85rem; font-size: 0.84rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pl-btns .btn.pl-hold.on { background: color-mix(in srgb, var(--good) 28%, var(--surface)); border-color: var(--good); transform: translateY(1px); }
