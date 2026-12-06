@@ -1,0 +1,36 @@
+{
+  "name": "Alex Dupont",
+  "email": "alex.dupont@example.com",
+  "location": "Lyon, France",
+  "target_roles": [
+    "Stage automatisme",
+    "Stage robotique",
+    "Stage systèmes de contrôle"
+  ],
+  "target_locations": ["France"],
+  "languages": ["Français (natif)", "Anglais (B2)"],
+  "skills": [
+    "Python",
+    "ROS 2",
+    "Automates Siemens (TIA Portal)",
+    "MATLAB/Simulink",
+    "Automatique (PID, espace d'état)"
+  ],
+  "education": [
+    {
+      "school": "École d'Ingénieurs Exemple",
+      "degree": "Cycle ingénieur, spécialité Automatique et Robotique",
+      "years": "2024-2027"
+    }
+  ],
+  "experience": [
+    {
+      "title": "Projet de robot mobile autonome",
+      "organization": "Projet de groupe, école",
+      "bullets": [
+        "Navigation autonome avec ROS 2 et capteur LiDAR",
+        "Régulation PID de la vitesse des moteurs"
+      ]
+    }
+  ]
+}

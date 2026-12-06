@@ -1,0 +1,11 @@
+# Secrets and personal data: NEVER commit these
+.env
+profile/me.json
+inbox/
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
