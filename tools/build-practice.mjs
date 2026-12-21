@@ -19,6 +19,7 @@ const I = {
   python: '<path d="M12 3c-4 0-4 1.6-4 3v2h4.5v1H6c-2 0-3 1.4-3 3.5S4 16 6 16h2v-2.5C8 12 9 11 10.5 11h3c1.4 0 2.5-1 2.5-2.5V6c0-1.6-1.4-3-4-3z"/><path d="M12 21c4 0 4-1.6 4-3v-2h-4.5v-1H18c2 0 3-1.4 3-3.5S20 8 18 8h-2v2.5c0 1.5-1 2.5-2.5 2.5h-3C9.1 13 8 14 8 15.5V18c0 1.6 1.4 3 4 3z"/>',
   project: '<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2M4 12h16"/>',
   ops: '<path d="M4 20h16M6 20V10l4 3V10l4 3V6l4 3v11"/>',
+  pen: '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M14 7l3 3"/>',
   wire: '<rect x="3" y="4" width="6" height="7" rx="1.5"/><rect x="15" y="13" width="6" height="7" rx="1.5"/><path d="M9 7.5h3a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2"/>'
 };
 const LV = [['Beginner', 'Débutant'], ['Intermediate', 'Intermédiaire'], ['Advanced', 'Avancé']];
@@ -27,6 +28,7 @@ const LV = [['Beginner', 'Débutant'], ['Intermediate', 'Intermédiaire'], ['Adv
 const STEPS = [
   ['discover', ['Discover by playing', 'Découvrir en jouant'], ['Nothing to install and nothing to know: move robots in 3D and see how they work.', 'Rien à installer, rien à savoir : faites bouger des robots en 3D et voyez comment ils marchent.'], [
     ['build.html', 'build', '#2f6bff', ['Build your first robot', 'Construire votre premier robot'], ['Choose a robot, assemble it in 3D piece by piece, move each joint and see what it does. The best place to start.', 'Choisissez un robot, assemblez-le en 3D pièce par pièce, bougez chaque articulation et voyez ce qu\'elle fait. Le meilleur point de départ.'], 1, 20, 'build'],
+    ['workshop.html', 'pen', '#f59e0b', ['The robot writes your name', 'Le robot écrit votre prénom'], ['Watch an arm write your name and see every angle it computes, live. Change the arm, export the program, then find the fault of a broken arm.', 'Regardez un bras écrire votre prénom et voyez chaque angle qu\'il calcule, en direct. Modifiez le bras, exportez le programme, puis trouvez la panne d\'un bras défectueux.'], 1, 15, 'workshop'],
     ['wheels.html#wlab', 'wheel', '#f5963a', ['Wheel lab', 'Laboratoire des roues'], ['Push each wheel type in 3D: fixed, castor, steered, omni, Mecanum, ball and tracks.', 'Poussez chaque type de roue en 3D : fixe, folle, orientable, omni, Mecanum, sphérique et chenilles.'], 1, 15, 'wheels'],
     ['articulated.html#uses', 'ops', '#ff5a5f', ['Industrial operations in 3D', 'Opérations industrielles en 3D'], ['Watch a robot palletise, pack, label and inspect, in a cell with its safety fence.', 'Regardez un robot palettiser, encaisser, étiqueter et contrôler, dans une cellule avec sa barrière de sécurité.'], 1, 15, 'ops']
   ]],
