@@ -215,6 +215,10 @@ html.scrolling { scroll-snap-type: none !important; scroll-behavior: auto !impor
 .panel .read b { color: var(--accent); font-weight: 500; }
 .panel table.dh { margin: 0.6rem 0 0; font-family: var(--mono); font-size: 0.8rem; }
 .panel table.dh th, .panel table.dh td { padding: 0.25rem 0.6rem; }
+.panel table.dh-t thead th:not(:first-child) { cursor: pointer; } .panel table.dh-t td { cursor: pointer; }
+.panel table.dh.dh-t .col-on { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--text); }
+.panel table.dh-t th:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.panel .dh-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .jtag { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; font-family: var(--mono); font-size: 0.8rem; background: var(--bg); color: var(--text); border: 1px solid var(--accent); padding: 0.1rem 0.45rem; border-radius: 3px; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
 .jtag b { color: var(--accent); font-weight: 500; }
 .jtag.on { opacity: 1; }
