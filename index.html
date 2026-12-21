@@ -607,7 +607,22 @@ if (renderer) {
   for (const side of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.05, 0.06), orange); f.position.set(side * 0.065, 0, -0.03); tcp.add(f); fingers.push({ m: f, side }); }
   const jointMats = arm.rot.map((g) => { const h = g.children.find((c) => c.isMesh), m = h.material.clone(); h.material = m; return m; });
   arm.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  const axes = arm.frames.map((f) => { const a = new THREE.AxesHelper(0.22); a.visible = false; f.add(a); return a; });
+  // the DH frames: x red, y green, z blue, drawn on top of the robot (their origin sits inside a joint, so x and z would be hidden) and labelled
+  const letter = (s, col) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = 'bold 46px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(10,14,28,0.85)'; g.strokeText(s, 32, 34); g.fillStyle = col; g.fillText(s, 32, 34);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, fog: false, transparent: true })); sp.scale.setScalar(0.06); sp.renderOrder = 1001; return sp; };
+  const AXC = [['x', '#ff5a5a', new THREE.Vector3(1, 0, 0)], ['y', '#4cd964', new THREE.Vector3(0, 1, 0)], ['z', '#4da3ff', new THREE.Vector3(0, 0, 1)]];
+  const axes = arm.frames.map((f) => {
+    const a = new THREE.Group(), L = 0.2; a.visible = false;
+    for (const [s, col, d] of AXC) {
+      const m = new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false, fog: false, transparent: true });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, L, 6), m), tip = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 10), m);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+      shaft.quaternion.copy(q); shaft.position.copy(d).multiplyScalar(L / 2); tip.quaternion.copy(q); tip.position.copy(d).multiplyScalar(L + 0.0175);
+      shaft.renderOrder = tip.renderOrder = 1000; const t = letter(s, col); t.position.copy(d).multiplyScalar(L + 0.07);
+      a.add(shaft, tip, t);
+    }
+    f.add(a); return a;
+  });
 
   // target marker, pads and cube
   const ACC = new THREE.Color('#2f6bff');
