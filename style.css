@@ -1960,6 +1960,8 @@ nav.courses.fold:not(.open) .course.current .cmeta { display: none; }
 .rbot .rb-btn:hover { transform: translateY(-3px) scale(1.04); }
 .rbot .rb-btn:focus-visible { outline: 3px solid var(--lt); outline-offset: 3px; }
 .rbot.open .rb-btn { animation: none; }
+.rbot { transition: transform 0.35s ease; }
+.rbot.tuck:not(.open) { transform: translateX(calc(100% - 1.7rem)); }   /* it covers a part of the page marked data-rb-avoid: only a sliver stays visible */
 .rbot .rb-btn .rb-face { animation: rbblink 5s step-end infinite; }
 .rbot.wave .rb-btn .rb-face { animation: rbblink 5s step-end infinite, rbwave 1.2s step-end 3; }   /* the last one wins while it runs */
 .rbot.wave .rb-btn { animation: rbhop 0.9s cubic-bezier(.3, 0, .3, 1) 4; }                    /* it jumps while it waves */

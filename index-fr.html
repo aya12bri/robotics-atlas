@@ -65,26 +65,26 @@
     <section class="scene-sec tour wide" id="tour">
       <div class="wrap">
         <div class="fader" id="tourFader">
-          <div class="panel fade on" data-step="1">
+          <div class="panel fade on" data-step="1" data-rb-avoid>
         <p class="step">01 / 04</p>
         <h2>Un robot est une chaîne de liaisons</h2>
         <p>Chaque étiquette est une liaison. Une liaison tourne (R) ou coulisse (P) : sa valeur est un angle ou une distance. Six liaisons suffisent pour placer un outil n'importe où, sous n'importe quel angle.</p>
         <p>La liaison en surbrillance bouge, les autres attendent.</p>
       </div>
-          <div class="panel fade" data-step="2">
+          <div class="panel fade" data-step="2" data-rb-avoid>
         <p class="step">02 / 04</p>
         <h2>Des repères, puis un seul tableau</h2>
         <p>On attache un repère à chaque liaison : z le long de l'axe, x le long de la perpendiculaire commune. Quatre nombres par liaison décrivent tout le robot. C'est le tableau DH, et les angles qu'il contient sont en direct.</p>
         <table class="dh dh-t"><thead><tr><th>i</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody id="dhBody"></tbody></table>
         <p class="dh-hint">Survolez une colonne (ou touchez-la) pour voir les deux repères qu'elle relie : {i−1} et {i}.</p>
       </div>
-          <div class="panel fade" data-step="3">
+          <div class="panel fade" data-step="3" data-rb-avoid>
         <p class="step">03 / 04</p>
         <h2>Dites où, le robot trouve comment</h2>
         <p>Déplacez votre pointeur. Le repère bleu est la cible, et le robot résout sa cinématique inverse à chaque image pour y placer l'outil.</p>
         <div class="read" id="readIK"></div>
       </div>
-          <div class="panel fade" data-step="4">
+          <div class="panel fade" data-step="4" data-rb-avoid>
         <p class="step">04 / 04</p>
         <h2>Prendre, transporter, poser</h2>
         <p>Quatre poses calculées par le même solveur : au-dessus du cube, sur le cube, au-dessus du second socle, et dessus. Les pages des robots vous laissent prendre la main.</p>
