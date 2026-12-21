@@ -2562,3 +2562,68 @@ body.compare { --cmpw: 1120px; }
 .ua-node:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .ua-node.on { background: color-mix(in srgb, var(--btn) 18%, transparent); font-weight: 700; }
 .ua-node.ua-object { color: var(--muted); } .ua-node.ua-method { color: var(--accent); }
+
+/* ---------- home: the workshop (the robot writes your name) and the diagnostic (find the fault), built by workshop.js ---------- */
+.scene-sec.ws-sec { min-height: 100svh; align-items: center; padding: 5.2rem var(--pad) 1.5rem; background: var(--bg); }
+.ws { width: 100%; max-width: 1500px; margin: 0 auto; }
+.ws-head { max-width: 46rem; margin: 0 0 1rem; }
+.ws-eyebrow { font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.4rem; }
+.ws-head h2 { margin: 0 0 0.5rem; font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-stretch: 78%; }
+.ws-head p { margin: 0; color: var(--muted); }
+.ws-tabs { display: inline-flex; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); margin-bottom: 0.6rem; }
+.ws-tabs button { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 500; padding: 0.5rem 1.1rem; border-radius: 999px; cursor: pointer; }
+.ws-tabs button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ws-tabs button[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
+.ws-stage { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+.ws-stage[hidden], .ws-btns .btn[hidden] { display: none; }
+.ws-panel { max-width: none; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.ws-panel .step { letter-spacing: 0.06em; }
+.ws-panel .ws-lead { font-size: 1.08rem; }
+.ws-input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem; padding: 0.65rem 0.9rem; margin: 0.4rem 0 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.ws-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ws-input:disabled { opacity: 0.5; }
+.ws-btns { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.4rem; }
+.ws-btns .btn { cursor: pointer; font: inherit; font-weight: 600; }
+.ws-btns .btn svg { width: 1.15em; height: 1.15em; flex: none; }
+.ws-btns .btn.ghost[aria-pressed='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ws-read { font-size: 0.92rem; color: var(--muted); margin: 0.9rem 0 0 !important; min-height: 1.3em; }
+.ws-read:empty { display: none; }
+.ws-read.ok, .ws-read.no, .ws-read.hint { padding: 0.65rem 0.8rem; border-radius: 6px; color: var(--text); }
+.ws-read.ok { background: color-mix(in srgb, #16a34a 14%, transparent); border-left: 3px solid #16a34a; }
+.ws-read.no { background: color-mix(in srgb, #dc2626 12%, transparent); border-left: 3px solid #dc2626; }
+.ws-read.hint { background: color-mix(in srgb, var(--accent) 12%, transparent); border-left: 3px solid var(--accent); }
+.ws-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
+.ws-pick button { font: 0.82rem var(--mono); padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+.ws-pick button:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+.ws-pick button.ok { border-color: #16a34a; color: #16a34a; }
+.ws-pick button.no { border-color: #dc2626; color: #dc2626; text-decoration: line-through; opacity: 0.7; }
+.ws-view { position: relative; min-width: 0; }
+.ws-view canvas { display: block; width: 100%; aspect-ratio: 16 / 11; max-height: 80svh; touch-action: pan-y; }
+.ws-view canvas.drawable { cursor: crosshair; touch-action: none; }
+.ws-view canvas.shake { animation: ws-shake 0.35s; }
+@keyframes ws-shake { 25% { translate: -6px 0; } 50% { translate: 5px 0; } 75% { translate: -3px 0; } }
+.ws-legend { position: absolute; left: 12%; bottom: 2%; display: grid; gap: 0.35rem; font-size: 0.95rem; pointer-events: none; }
+.ws-legend span { display: flex; align-items: center; gap: 0.7rem; }
+.ws-legend i { display: inline-block; width: 2.4rem; height: 0; border-top: 3px solid var(--text); }
+.ws-legend i.dash { border-top: 2px dashed #2f6bff; }
+@media (max-width: 900px) {
+  .ws-stage { grid-template-columns: 1fr; gap: 1rem; }
+  .ws-view { order: -1; }
+  .ws-legend { position: static; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.85rem; margin-top: 0.3rem; }
+  .ws-tabs { display: flex; } .ws-tabs button { flex: 1; padding: 0.5rem 0.6rem; font-size: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ws-view canvas.shake { animation: none; } }
+/* workshop layout: texts on the left, the drawing takes the whole height on the right */
+.ws { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 2.5rem; align-items: start; }
+.ws-head { grid-column: 1; }
+.ws-tabs { grid-column: 1; justify-self: start; margin-bottom: 1rem; }
+.ws-stage, .ws-stage:not([hidden]) { display: contents; }
+.ws-panel { grid-column: 1; }
+.ws-panel h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+.ws-view { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+.ws-view canvas { aspect-ratio: auto; width: 100%; height: min(calc(100svh - 7.5rem), 64vw); max-height: none; }
+@media (max-width: 900px) {
+  .ws { display: flex; flex-direction: column; }
+  .ws-head { order: 1; } .ws-tabs { order: 2; align-self: stretch; } .ws-view { order: 3; } .ws-panel { order: 4; }
+  .ws-view canvas { height: auto; aspect-ratio: 1 / 1; }
+}

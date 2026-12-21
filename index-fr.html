@@ -41,6 +41,7 @@
     <script src="dharm.js"></script>
     <script src="nav.js" defer></script>
     <script src="courses.js" defer></script>
+    <script src="workshop.js" defer></script>
   </head>
   <body class="home">
     <div id="spot" aria-hidden="true"></div>
@@ -92,6 +93,10 @@
         </div>
         <div class="stepper" id="stepper" role="group"></div>
       </div>
+    </section>
+
+    <section class="scene-sec ws-sec wide" id="workshop" aria-label="Atelier">
+      <div class="wrap ws ra-own" id="workshop-app"></div>
     </section>
 
     <section class="scene-sec gal wide" id="gallery">
@@ -356,7 +361,7 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: (devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: 'high-performance' }); } catch (e) { $('gl').remove(); }
 const FR = RA_LANG() === 'fr', L = (en, fr) => (FR ? fr : en);
 function RA_LANG() { return (window.RA && window.RA.lang) || document.documentElement.lang || 'en'; }
-const secHero = $('top'), secTour = $('tour'), secGal = $('gallery'), secEnd = document.querySelector('.scene-sec.end');
+const secHero = $('top'), secTour = $('tour'), secWs = $('workshop'), secGal = $('gallery'), secEnd = document.querySelector('.scene-sec.end');
 const NAMES = [['3-DOF arm', 'Bras 3 axes'], ['Cartesian gantry', 'Robot cartésien'], ['SCARA', 'SCARA'], ['6-axis robot', 'Robot 6 axes'], ['Cobot UR5', 'Cobot UR5'], ['Delta', 'Delta'], ['Mobile robot', 'Robot mobile'], ['Mecanum wheel', 'Roue Mecanum']];
 { const row = NAMES.map((n) => `<span>${L(n[0], n[1])}</span>`).join(''); $('ticker').innerHTML = `<div class="track">${row}${row}</div>`; }
 const ui = { step: 1, gi: 0, auto: !reduce, last: 0 };          // tour step (1..4) and gallery index (0..16)
@@ -521,7 +526,7 @@ function applyFades() {
 addEventListener('scroll', () => { if (!fadeRaf) fadeRaf = requestAnimationFrame(applyFades); }, { passive: true }); addEventListener('resize', applyFades); applyFades();
 // which of the three screens is in view
 let zone = 0;
-const readZone = () => { const y = scrollY + innerHeight / 2; zone = y < secTour.offsetTop ? 0 : y < secGal.offsetTop ? 1 : y < secEnd.offsetTop ? 2 : 3; };
+const readZone = () => { const y = scrollY + innerHeight / 2; zone = y < secTour.offsetTop ? 0 : y < secWs.offsetTop ? 1 : y < secGal.offsetTop ? 4 : y < secEnd.offsetTop ? 2 : 3;   /* 4: the workshop (no 3D behind it) */ };
 readZone(); addEventListener('scroll', readZone, { passive: true }); addEventListener('resize', readZone);
 // the first screens are full pages: when the scrolling stops between two of them, glide on to the next one in the direction of the scroll
 // (a nudge of one wheel notch is enough, a tiny accidental move goes back where it started; below the start of the roadmap the page scrolls freely)
@@ -529,8 +534,8 @@ readZone(); addEventListener('scroll', readZone, { passive: true }); addEventLis
   let timer = 0, held = false, anchor = scrollY, prevY = scrollY, dir = 0;   // anchor: where the page last came to rest; dir: which way the reader last scrolled
   const settle = () => {
     timer = 0; if (held || document.hidden) return;
-    const tops = [secHero, secTour, secGal, secEnd].map((el) => el.offsetTop), y = scrollY;
-    if (y > tops[3] + 2) { anchor = y; return; }
+    const tops = [secHero, secTour, secWs, secGal, secEnd].map((el) => el.offsetTop), y = scrollY;
+    if (y > tops[4] + 2) { anchor = y; return; }
     const near = tops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
     if (Math.abs(near - y) < 3) { anchor = near; return; }
     let best = near;
@@ -893,7 +898,7 @@ if (renderer) {
     const jump = lastFS < 0 || Math.abs(fS - lastFS) > 0.5; lastFS = fS; if (jump) { gpos = ui.gi; greyDirty = true; }
     const ck = reduce || jump ? 1 : 1 - Math.exp(-dt * 5); cam.p.lerp(tp, ck); cam.l.lerp(tl, ck); camera.position.copy(cam.p); camera.lookAt(cam.l);
     // past the gallery the page is plain text: stop drawing
-    const idle3d = zone >= 3; glEl.style.visibility = idle3d ? 'hidden' : 'visible'; if (idle3d) { tagEls.forEach((tg) => tg.classList.remove('on')); return; }
+    const idle3d = zone >= 3;   /* past the gallery, or in the workshop */ glEl.style.visibility = idle3d ? 'hidden' : 'visible'; if (idle3d) { tagEls.forEach((tg) => tg.classList.remove('on')); return; }
     dust.position.set(cam.l.x, 0, cam.l.z); dust.rotation.y = t * 0.03; rings.visible = mode <= 4; rings.rotation.z = t * 0.08; rings.rotation.y = Math.sin(t * 0.2) * 0.4;
     grid.visible = mode >= 1 && mode <= 4; smokeAmt = lerp(smokeAmt, mode === 0 ? 1 : mode <= 4 ? 0.35 : 0, 1 - Math.exp(-dt * 2.5)); smoke.visible = smokeAmt > 0.01;
     if (smoke.visible) smoke.children.forEach((s, i) => { if (s.userData.off) return; const u = s.userData, ph = (t * 0.04 + i * 0.13) % 1; u.a += dt * u.sp; s.position.x = Math.cos(u.a) * u.r * 1.5; s.position.y = u.y + 0.18 * Math.sin(t * 0.35 + u.ph) + ph * 0.5; s.scale.setScalar(u.sz * (1 + 0.08 * Math.sin(t * 0.5 + u.ph))); s.material.opacity = smokeAmt * (0.15 - 0.06 * ph); s.material.rotation += dt * 0.03; });
