@@ -522,6 +522,7 @@ A = −2L (x' − R),   B = 2L·z',   C = −[ (x' − R)² + y'² + z'² + L² 
         RB.label(svg, x + dx, y + dy, name, '#ffffff', 16, dx < 0 ? 'end' : 'start');
       }
 
+      const F3 = RB.frames3d(THREE, scene, { base: new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, H, 0) });   // the same frames on the 3D model
       function update() {
         const P = deltaFK(th) || Pnow;
         Pnow = P;
@@ -610,6 +611,7 @@ A = −2L (x' − R),   B = 2L·z',   C = −[ (x' − R)² + y'² + z'² + L² 
           const TE = [[1, 0, 0, P[0]], [0, 1, 0, P[1]], [0, 0, 1, P[2]], [0, 0, 0, 1]];
           RB.drawFrames(svg, [T0, TE], view, view.map, { only: frameSel.value, len: 45 });
         }
+        { const P3 = [[1, 0, 0, P[0]], [0, 1, 0, P[1]], [0, 0, 1, P[2]], [0, 0, 0, 1]]; F3.update([[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], P3], frameSel.value, showAxes); }
       }
 
       // ================= pick-and-place demo =================

@@ -258,3 +258,56 @@ RB.declutter = (svg) => {
   const start = () => document.querySelectorAll('svg#schema').forEach(watch);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// RB.frames3d(THREE, parent, opts): the frames of the kinematic diagram, also drawn on the 3D model.
+// The same poses as RB.drawFrames (from stdChain / modChain, in the robot's base frame, z up) are shown as arrows
+// x (red), y (green) and z (blue) with their name (x0, z1...), drawn over the robot so that none is hidden.
+// The base frame {0} is bigger. parent: the object the robot's base frame is attached to (often the scene).
+//   opts.base: THREE.Matrix4 from the robot's base frame to parent; default: z up -> scene y, origin at parent's origin
+//   opts.len : arrow length in scene units; default: from the size of the robot
+// Returns { update(Ts, only, show) }: call it with the same frames as drawFrames ('all' or a frame number).
+RB.frames3d = (THREE, parent, opts = {}) => {
+  const holder = new THREE.Group(); holder.matrixAutoUpdate = false;
+  holder.matrix.copy(opts.base || new THREE.Matrix4().makeRotationX(-Math.PI / 2)); parent.add(holder);
+  const COL = { x: '#e5484d', y: '#16a34a', z: '#2f6bff' }, mats = {};
+  const mat = (c) => mats[c] || (mats[c] = new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true, fog: false }));
+  const label = (txt, sub, col) => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
+    const big = '700 64px system-ui, sans-serif', small = '700 40px system-ui, sans-serif';
+    g.font = big; const w = g.measureText(txt).width; g.font = small; const w2 = g.measureText(sub).width, x0 = (128 - w - w2) / 2;
+    g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,0.92)';
+    g.font = big; g.strokeText(txt, x0, 62); g.font = small; g.strokeText(sub, x0 + w, 80);
+    g.fillStyle = col; g.font = big; g.fillText(txt, x0, 62); g.font = small; g.fillText(sub, x0 + w, 80);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, fog: false })); s.renderOrder = 31; return s;
+  };
+  const frames = [];
+  let len = opts.len || 0;
+  const make = (i) => {
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; holder.add(g);
+    const L = i === 0 ? len * 1.6 : len, r = L * 0.035;
+    ['x', 'y', 'z'].forEach((k) => {
+      const ax = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L * 0.8, 10), mat(COL[k])); shaft.position.y = L * 0.4;
+      const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, L * 0.2, 14), mat(COL[k])); head.position.y = L * 0.9;
+      shaft.renderOrder = head.renderOrder = 30; ax.add(shaft, head);
+      const lb = label(k, String(i), COL[k]); lb.position.y = L + L * 0.28; const S = (i === 0 ? 0.55 : 0.7) * L; lb.scale.set(S, S * 0.75, 1); ax.add(lb);
+      if (k === 'x') ax.rotation.z = -Math.PI / 2; else if (k === 'z') ax.rotation.x = Math.PI / 2;   // the arrows are built along y
+      g.add(ax);
+    });
+    const o = new THREE.Mesh(new THREE.SphereGeometry(r * 2.2, 14, 10), mat('#111111')); o.renderOrder = 31; g.add(o);
+    return g;
+  };
+  return {
+    update(Ts, only, show) {
+      if (!len) { let m = 0; Ts.forEach((T) => { m = Math.max(m, Math.hypot(T[0][3], T[1][3], T[2][3])); }); len = Math.min(0.3, Math.max(0.1, m * 0.16)); }
+      while (frames.length < Ts.length) frames.push(make(frames.length));
+      const one = only === undefined || only === 'all' ? null : Number(only);
+      frames.forEach((g, i) => {
+        const T = Ts[i]; g.visible = !!show && !!T && (one === null || one === i); if (!g.visible) return;
+        g.matrix.set(T[0][0], T[0][1], T[0][2], T[0][3], T[1][0], T[1][1], T[1][2], T[1][3], T[2][0], T[2][1], T[2][2], T[2][3], 0, 0, 0, 1);
+        g.matrixWorldNeedsUpdate = true;
+      });
+    }
+  };
+};
