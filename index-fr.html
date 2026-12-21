@@ -41,7 +41,6 @@
     <script src="dharm.js"></script>
     <script src="nav.js" defer></script>
     <script src="courses.js" defer></script>
-    <script src="workshop.js" defer></script>
   </head>
   <body class="home">
     <div id="spot" aria-hidden="true"></div>
@@ -66,25 +65,26 @@
     <section class="scene-sec tour wide" id="tour">
       <div class="wrap">
         <div class="fader" id="tourFader">
-          <div class="panel fade on" data-step="1">
+          <div class="panel fade on" data-step="1" data-rb-avoid>
         <p class="step">01 / 04</p>
         <h2>Un robot est une chaîne de liaisons</h2>
         <p>Chaque étiquette est une liaison. Une liaison tourne (R) ou coulisse (P) : sa valeur est un angle ou une distance. Six liaisons suffisent pour placer un outil n'importe où, sous n'importe quel angle.</p>
         <p>La liaison en surbrillance bouge, les autres attendent.</p>
       </div>
-          <div class="panel fade" data-step="2">
+          <div class="panel fade" data-step="2" data-rb-avoid>
         <p class="step">02 / 04</p>
         <h2>Des repères, puis un seul tableau</h2>
         <p>On attache un repère à chaque liaison : z le long de l'axe, x le long de la perpendiculaire commune. Quatre nombres par liaison décrivent tout le robot. C'est le tableau DH, et les angles qu'il contient sont en direct.</p>
         <table class="dh dh-t"><thead><tr><th>i</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody id="dhBody"></tbody></table>
+        <p class="dh-hint">Survolez une colonne (ou touchez-la) pour voir les deux repères qu'elle relie : {i−1} et {i}.</p>
       </div>
-          <div class="panel fade" data-step="3">
+          <div class="panel fade" data-step="3" data-rb-avoid>
         <p class="step">03 / 04</p>
         <h2>Dites où, le robot trouve comment</h2>
         <p>Déplacez votre pointeur. Le repère bleu est la cible, et le robot résout sa cinématique inverse à chaque image pour y placer l'outil.</p>
         <div class="read" id="readIK"></div>
       </div>
-          <div class="panel fade" data-step="4">
+          <div class="panel fade" data-step="4" data-rb-avoid>
         <p class="step">04 / 04</p>
         <h2>Prendre, transporter, poser</h2>
         <p>Quatre poses calculées par le même solveur : au-dessus du cube, sur le cube, au-dessus du second socle, et dessus. Les pages des robots vous laissent prendre la main.</p>
@@ -93,10 +93,6 @@
         </div>
         <div class="stepper" id="stepper" role="group"></div>
       </div>
-    </section>
-
-    <section class="scene-sec ws-sec wide" id="workshop" aria-label="Atelier">
-      <div class="wrap ws ra-own" id="workshop-app"></div>
     </section>
 
     <section class="scene-sec gal wide" id="gallery">
@@ -361,7 +357,7 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: (devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: 'high-performance' }); } catch (e) { $('gl').remove(); }
 const FR = RA_LANG() === 'fr', L = (en, fr) => (FR ? fr : en);
 function RA_LANG() { return (window.RA && window.RA.lang) || document.documentElement.lang || 'en'; }
-const secHero = $('top'), secTour = $('tour'), secWs = $('workshop'), secGal = $('gallery'), secEnd = document.querySelector('.scene-sec.end');
+const secHero = $('top'), secTour = $('tour'), secGal = $('gallery'), secEnd = document.querySelector('.scene-sec.end');
 const NAMES = [['3-DOF arm', 'Bras 3 axes'], ['Cartesian gantry', 'Robot cartésien'], ['SCARA', 'SCARA'], ['6-axis robot', 'Robot 6 axes'], ['Cobot UR5', 'Cobot UR5'], ['Delta', 'Delta'], ['Mobile robot', 'Robot mobile'], ['Mecanum wheel', 'Roue Mecanum']];
 { const row = NAMES.map((n) => `<span>${L(n[0], n[1])}</span>`).join(''); $('ticker').innerHTML = `<div class="track">${row}${row}</div>`; }
 const ui = { step: 1, gi: 0, auto: !reduce, last: 0 };          // tour step (1..4) and gallery index (0..16)
@@ -526,7 +522,7 @@ function applyFades() {
 addEventListener('scroll', () => { if (!fadeRaf) fadeRaf = requestAnimationFrame(applyFades); }, { passive: true }); addEventListener('resize', applyFades); applyFades();
 // which of the three screens is in view
 let zone = 0;
-const readZone = () => { const y = scrollY + innerHeight / 2; zone = y < secTour.offsetTop ? 0 : y < secWs.offsetTop ? 1 : y < secGal.offsetTop ? 4 : y < secEnd.offsetTop ? 2 : 3;   /* 4: the workshop (no 3D behind it) */ };
+const readZone = () => { const y = scrollY + innerHeight / 2; zone = y < secTour.offsetTop ? 0 : y < secGal.offsetTop ? 1 : y < secEnd.offsetTop ? 2 : 3; };
 readZone(); addEventListener('scroll', readZone, { passive: true }); addEventListener('resize', readZone);
 // the first screens are full pages: when the scrolling stops between two of them, glide on to the next one in the direction of the scroll
 // (a nudge of one wheel notch is enough, a tiny accidental move goes back where it started; below the start of the roadmap the page scrolls freely)
@@ -534,8 +530,8 @@ readZone(); addEventListener('scroll', readZone, { passive: true }); addEventLis
   let timer = 0, held = false, anchor = scrollY, prevY = scrollY, dir = 0;   // anchor: where the page last came to rest; dir: which way the reader last scrolled
   const settle = () => {
     timer = 0; if (held || document.hidden) return;
-    const tops = [secHero, secTour, secWs, secGal, secEnd].map((el) => el.offsetTop), y = scrollY;
-    if (y > tops[4] + 2) { anchor = y; return; }
+    const tops = [secHero, secTour, secGal, secEnd].map((el) => el.offsetTop), y = scrollY;
+    if (y > tops[3] + 2) { anchor = y; return; }
     const near = tops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
     if (Math.abs(near - y) < 3) { anchor = near; return; }
     let best = near;
@@ -609,30 +605,25 @@ if (renderer) {
   for (const side of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.05, 0.06), orange); f.position.set(side * 0.065, 0, -0.03); tcp.add(f); fingers.push({ m: f, side }); }
   const jointMats = arm.rot.map((g) => { const h = g.children.find((c) => c.isMesh), m = h.material.clone(); h.material = m; return m; });
   arm.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  // DH frames: x (red) and z (blue) of every frame, with their name (x1, z1…), drawn over the robot so that none is hidden;
-  // the base frame R0 is bigger and also shows y0 (green), so that the reader sees where the robot is measured from
-  const axisLabel = (txt, sub, col) => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
-    g.font = '700 64px system-ui, sans-serif'; g.textBaseline = 'alphabetic'; const w = g.measureText(txt).width; g.font = '700 40px system-ui, sans-serif'; const w2 = g.measureText(sub).width, x0 = (128 - w - w2) / 2;
-    g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineJoin = 'round'; g.font = '700 64px system-ui, sans-serif'; g.strokeText(txt, x0, 62); g.font = '700 40px system-ui, sans-serif'; g.strokeText(sub, x0 + w, 80);
-    g.fillStyle = col; g.font = '700 64px system-ui, sans-serif'; g.fillText(txt, x0, 62); g.font = '700 40px system-ui, sans-serif'; g.fillText(sub, x0 + w, 80);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, fog: false })); s.renderOrder = 21; return s; };
-  const AXC = { x: '#e5484d', y: '#16a34a', z: '#2f6bff' };
-  const makeFrame = (i) => {
-    const base = i === 0, len = base ? 0.42 : 0.2, g = new THREE.Group(); g.visible = false;
-    (base ? ['x', 'y', 'z'] : ['x', 'z']).forEach((k) => {
-      const dir = new THREE.Vector3(k === 'x' ? 1 : 0, k === 'y' ? 1 : 0, k === 'z' ? 1 : 0);
-      const ar = new THREE.ArrowHelper(dir, new THREE.Vector3(), len, AXC[k], len * 0.22, len * 0.13);
-      ar.traverse((o) => { if (o.material) { o.material.depthTest = false; o.material.depthWrite = false; o.material.transparent = true; o.material.fog = false; o.renderOrder = 20; } });
-      if (ar.line.material) ar.line.material.linewidth = 2;
-      g.add(ar);
-      const lb = axisLabel(k, String(i), AXC[k]); lb.position.copy(dir).multiplyScalar(len + (base ? 0.07 : 0.05)); lb.scale.set(base ? 0.13 : 0.09, base ? 0.0975 : 0.0675, 1); g.add(lb);
-    });
-    if (base) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), new THREE.MeshBasicMaterial({ color: '#111111', depthTest: false, fog: false })); o.renderOrder = 21; g.add(o);
-      const r0 = axisLabel('R', '0', '#111111'); r0.position.set(-0.09, -0.09, 0.02); r0.scale.set(0.13, 0.0975, 1); g.add(r0); }
-    return g;
-  };
-  const axes = arm.frames.map((f, i) => { const g = makeFrame(i); f.add(g); return g; });
+  // the DH frames: x red, y green, z blue, numbered by frame (x0 … z6), drawn on top of the robot (their origin sits inside a joint, so x and z would be hidden) and labelled
+  const letter = (s, n, col) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.textBaseline = 'alphabetic'; g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,14,28,0.85)'; g.fillStyle = col;
+    const put = (txt, font, x, y) => { g.font = font; g.strokeText(txt, x, y); g.fillText(txt, x, y); return g.measureText(txt).width; };
+    const w = put(s, 'bold 46px ui-monospace, monospace', 34, 44); put(String(n), 'bold 30px ui-monospace, monospace', 34 + w + 1, 54);   // x then the frame number, as a subscript
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, fog: false, transparent: true })); sp.scale.set(0.12, 0.06, 1); sp.renderOrder = 1001; return sp; };
+  const AXC = [['x', '#ff5a5a', new THREE.Vector3(1, 0, 0)], ['y', '#4cd964', new THREE.Vector3(0, 1, 0)], ['z', '#4da3ff', new THREE.Vector3(0, 0, 1)]];
+  const axLabels = []; let dhSel = -1;   // dhSel: the DH table column picked (joint dhSel + 1), -1 for none
+  const axes = arm.frames.map((f, n) => {
+    const a = new THREE.Group(), L = 0.2; a.visible = false; a.userData.mats = []; a.userData.op = 1;
+    for (const [s, col, d] of AXC) {
+      const m = new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false, fog: false, transparent: true }); a.userData.mats.push(m);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, L, 6), m), tip = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 10), m);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+      shaft.quaternion.copy(q); shaft.position.copy(d).multiplyScalar(L / 2); tip.quaternion.copy(q); tip.position.copy(d).multiplyScalar(L + 0.0175);
+      shaft.renderOrder = tip.renderOrder = 1000; const t = letter(s, n, col); t.position.copy(d).multiplyScalar(L + 0.07); t.userData.off = [0, 0]; t.userData.n = n; a.userData.mats.push(t.material); axLabels.push(t);
+      a.add(shaft, tip, t);
+    }
+    f.add(a); return a;
+  });
 
   // target marker, pads and cube
   const ACC = new THREE.Color('#2f6bff');
@@ -869,6 +860,16 @@ if (renderer) {
   const setTxt = (el, key, s) => { if (lastTxt[key] !== s) { lastTxt[key] = s; el.textContent = s; } };
   dhBody.innerHTML = `<tr><th>θ</th>${STD.map((_, i) => `<td id="th${i}">0</td>`).join('')}</tr><tr><th>d</th>${STD.map((r) => `<td>${r.d[1]}</td>`).join('')}</tr><tr><th>a</th>${STD.map((r) => `<td>${r.a[1]}</td>`).join('')}</tr><tr><th>α</th>${STD.map((r) => `<td>${r.al[1]}°</td>`).join('')}</tr>`;   // one column per joint: a wide, short table
   const thCells = STD.map((_, i) => $('th' + i));
+  // pick a column of the DH table (hover, tap or keyboard): its joint and the two frames it links, {i-1} and {i}, stand out
+  { const tbl = dhBody.closest('table'), heads = [...tbl.tHead.rows[0].cells].slice(1);
+    heads.forEach((h) => { h.tabIndex = 0; });
+    const pick = (c) => { if (c === dhSel) return; dhSel = c; for (const r of tbl.rows) [...r.cells].forEach((cell, k) => cell.classList.toggle('col-on', k - 1 === c)); };
+    const colOf = (e) => { const cell = e.target.closest('td, th'); return cell && cell.cellIndex > 0 ? cell.cellIndex - 1 : -1; };
+    tbl.addEventListener('pointerover', (e) => pick(colOf(e)));
+    tbl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') pick(-1); });   // a tap keeps its column until another tap
+    tbl.addEventListener('focusin', (e) => pick(colOf(e)));
+    tbl.addEventListener('focusout', () => pick(-1));
+    document.addEventListener('pointerdown', (e) => { if (!tbl.contains(e.target)) pick(-1); }); }
   const themeCols = () => { const dark = (root.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) === 'dark';
     const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || '#1f1f1f'; scene.fog.color.set(bg);
     arm.materials.link.color.set(dark ? '#d8d8d8' : '#303030'); galLinks.forEach((m) => m.color.set(dark ? '#d8d8d8' : '#303030')); pedMats.forEach((l) => l.forEach((m) => { if (m.userData.link) m.userData.base.set(dark ? '#d8d8d8' : '#303030'); })); greyDirty = true; padMat.color.set(dark ? '#2a3550' : '#c4c4c4'); pedMats.forEach((l) => l.forEach((m) => { if (m.userData.dark) m.userData.base.set(dark ? '#2e3a52' : '#3a3a3a'); }));   // pedestals and frames: a dark blue grey on the night background
@@ -921,7 +922,7 @@ if (renderer) {
     const jump = lastFS < 0 || Math.abs(fS - lastFS) > 0.5; lastFS = fS; if (jump) { gpos = ui.gi; greyDirty = true; }
     const ck = reduce || jump ? 1 : 1 - Math.exp(-dt * 5); cam.p.lerp(tp, ck); cam.l.lerp(tl, ck); camera.position.copy(cam.p); camera.lookAt(cam.l);
     // past the gallery the page is plain text: stop drawing
-    const idle3d = zone >= 3;   /* past the gallery, or in the workshop */ glEl.style.visibility = idle3d ? 'hidden' : 'visible'; if (idle3d) { tagEls.forEach((tg) => tg.classList.remove('on')); return; }
+    const idle3d = zone >= 3; glEl.style.visibility = idle3d ? 'hidden' : 'visible'; if (idle3d) { tagEls.forEach((tg) => tg.classList.remove('on')); return; }
     dust.position.set(cam.l.x, 0, cam.l.z); dust.rotation.y = t * 0.03; rings.visible = mode <= 4; rings.rotation.z = t * 0.08; rings.rotation.y = Math.sin(t * 0.2) * 0.4;
     grid.visible = mode >= 1 && mode <= 4; smokeAmt = lerp(smokeAmt, mode === 0 ? 1 : mode <= 4 ? 0.35 : 0, 1 - Math.exp(-dt * 2.5)); smoke.visible = smokeAmt > 0.01;
     if (smoke.visible) smoke.children.forEach((s, i) => { if (s.userData.off) return; const u = s.userData, ph = (t * 0.04 + i * 0.13) % 1; u.a += dt * u.sp; s.position.x = Math.cos(u.a) * u.r * 1.5; s.position.y = u.y + 0.18 * Math.sin(t * 0.35 + u.ph) + ph * 0.5; s.scale.setScalar(u.sz * (1 + 0.08 * Math.sin(t * 0.5 + u.ph))); s.material.opacity = smokeAmt * (0.15 - 0.06 * ph); s.material.rotation += dt * 0.03; });
@@ -959,17 +960,50 @@ if (renderer) {
     cube.visible = mode === 4;
     // frames and tags
     axes.forEach((a, i) => { a.visible = mode === 2; });
-    jointMats.forEach((m, i) => m.color.set(mode === 1 && i === hl ? '#2f6bff' : '#ff9f43'));
+    // the wrist frames share almost the same point, so their labels would pile up: push overlapping labels apart on screen
+    if (mode === 2) {
+      const H = renderer.domElement.clientHeight, W = renderer.domElement.clientWidth, foc = H / 2 / Math.tan((camera.fov * Math.PI) / 360);
+      const kf = 1 - Math.exp(-dt * 8);                                            // the frames outside the picked column fade out
+      axes.forEach((a, n) => { const goal = dhSel < 0 || n === dhSel || n === dhSel + 1 ? 1 : 0.1; a.userData.op += (goal - a.userData.op) * kf; a.userData.mats.forEach((m) => { m.opacity = a.userData.op; }); });
+      const P = axLabels.filter((t) => dhSel < 0 || t.userData.n === dhSel || t.userData.n === dhSel + 1).map((t) => { t.getWorldPosition(v3); const dist = v3.distanceTo(camera.position); v3.project(camera);
+        const ph0 = (0.06 * foc) / dist, s = Math.max(1, 17 / ph0); t.scale.set(0.12 * s, 0.06 * s);   // never smaller than 17 px on screen (phones)
+        return { t, x: ((v3.x + 1) / 2) * W, y: ((1 - v3.y) / 2) * H, ph: ph0 * s, dx: 0, dy: 0 }; });
+      const R = tagEls.filter((tg) => tg._xy).map((tg) => [tg._xy[0], tg._xy[1], tg.offsetWidth, tg.offsetHeight]);   // the q tags, placed last frame
+      for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {          // stacked tags make one block, or a label pushed out of one lands in the next
+        const [ax, ay, aw, ah] = R[i], [bx, by, bw, bh] = R[j], g = 8;
+        if (ax > bx + bw + g || bx > ax + aw + g || ay > by + bh + g || by > ay + ah + g) continue;
+        const x = Math.min(ax, bx), y = Math.min(ay, by); R[i] = [x, y, Math.max(ax + aw, bx + bw) - x, Math.max(ay + ah, by + bh) - y]; R.splice(j, 1); j = i;
+      }
+      for (let it = 0; it < 12; it++) {
+        for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+          const A = P[a], B = P[b], bw = 0.8 * (A.ph + B.ph), bh = 0.6 * (A.ph + B.ph);   // a label box, with a margin: 1.6 × 1.2 sprite heights
+          let ex = (B.x + B.dx) - (A.x + A.dx), ey = (B.y + B.dy) - (A.y + A.dy);
+          const ox = bw - Math.abs(ex), oy = bh - Math.abs(ey); if (ox <= 0 || oy <= 0) continue;
+          if (ex === 0 && ey === 0) { ex = a % 2 ? 1 : -1; ey = 1; }
+          if (ox / bw < oy / bh) { const s = Math.sign(ex) * ox * 0.5; A.dx -= s; B.dx += s; } else { const s = Math.sign(ey) * oy * 0.5; A.dy -= s; B.dy += s; }
+        }
+        for (const p of P) for (const [rx, ry, rw, rh] of R) {                       // and off the q tags, which do not move
+          const hw = 0.8 * p.ph, hh = 0.6 * p.ph, cx = p.x + p.dx, cy = p.y + p.dy;
+          if (cx + hw <= rx || cx - hw >= rx + rw || cy + hh <= ry || cy - hh >= ry + rh) continue;
+          const L = [rx - (cx + hw), rx + rw - (cx - hw), ry - (cy + hh), ry + rh - (cy - hh)], m = [0, 1, 2, 3].reduce((u, v) => (Math.abs(L[v]) < Math.abs(L[u]) ? v : u));
+          if (m < 2) p.dx += L[m]; else p.dy += L[m];                                    // the shortest way out
+        }
+      }
+      const k = 1 - Math.exp(-dt * 10);
+      for (const p of P) { const o = p.t.userData.off; o[0] += (p.dx - o[0]) * k; o[1] += (p.dy - o[1]) * k;
+        p.t.center.set(0.5 - o[0] / (2 * p.ph), 0.5 + o[1] / p.ph); }                   // the sprite is twice as wide as it is high
+    }
+    jointMats.forEach((m, i) => m.color.set((mode === 1 && i === hl) || (mode === 2 && i === dhSel) ? '#2f6bff' : '#ff9f43'));
     {
       const on = mode === 1 || mode === 2, placed = [];
       tagEls.forEach((tg, i) => {
-        tg.classList.toggle('on', on); tg.classList.toggle('hl', mode === 1 && i === hl);
+        tg.classList.toggle('on', on); tg.classList.toggle('hl', (mode === 1 && i === hl) || (mode === 2 && i === dhSel));
         if (!on) return;
         arm.rot[i].getWorldPosition(v3); v3.project(camera);
         let x = ((v3.x + 1) / 2) * innerWidth + 14, y = ((1 - v3.y) / 2) * innerHeight - 12;
         // several joints share the same point (q2 and q3, q4 q5 and q6): move a tag down until it no longer covers another one
         for (let k = 0; k < 8 && placed.some((p) => Math.abs(p[0] - x) < 78 && Math.abs(p[1] - y) < 24); k++) y += 24;
-        placed.push([x, y]); tg.style.transform = `translate(${x}px, ${y}px)`; tg.innerHTML = `q${i + 1} <b>${q[i].toFixed(0)}°</b>`;
+        placed.push([x, y]); tg._xy = [x, y]; tg.style.transform = `translate(${x}px, ${y}px)`; tg.innerHTML = `q${i + 1} <b>${q[i].toFixed(0)}°</b>`;
       });
     }
     if (mode === 2) thCells.forEach((c, i) => setTxt(c, 'th' + i, (q[i] + (i === 1 || i === 2 ? 90 : 0)).toFixed(1) + '°'));

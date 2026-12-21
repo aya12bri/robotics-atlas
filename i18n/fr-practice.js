@@ -17,6 +17,8 @@ RA.add({
  "o8xv2e03s8": "Construire votre premier robot",
  "p5lkvd0e0j": "Choisissez un robot, assemblez-le en 3D pièce par pièce, bougez chaque articulation et voyez ce qu'elle fait. Le meilleur point de départ.",
  "19o7ukmmegs": "Ouvrir",
+ "69oqiqf7jh": "Le robot écrit votre prénom",
+ "nxo7t6jsgc": "Regardez un bras écrire votre prénom et voyez chaque angle qu'il calcule, en direct. Modifiez le bras, exportez le programme, puis trouvez la panne d'un bras défectueux.",
  "msqleed7wh": "Laboratoire des roues",
  "17nab9xptzh": "Poussez chaque type de roue en 3D : fixe, folle, orientable, omni, Mecanum, sphérique et chenilles.",
  "1yeb0qb6jjb": "Opérations industrielles en 3D",

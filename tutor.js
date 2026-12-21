@@ -182,6 +182,7 @@
     // to be noticed: the robot jumps and waves hello, then its bubble says "Do you have any questions?". It starts soon
     // after the page opens, then jumps and waves again every 15 s while nobody opened the chat; the bubble comes back
     // with every third wave (three bubbles at most per page, counted again on each new lesson).
+    // On phones the bubble is left out: it would hide what is under it (the DH table of the home page, for one).
     var bubbleT = 0, againT = 0, waves = 0, asked = 0, OFF = 'ra-tutor-quiet', WAVE_MS = 3600, EVERY = 15000;
     var quiet = function () { return store(OFF) === '1' || !panel.hidden; };
     function hideBubble() { clearTimeout(bubbleT); clearTimeout(againT); bubble.hidden = true; root.classList.remove('talk', 'wave'); }
@@ -194,7 +195,7 @@
         bubbleT = setTimeout(function () {
           root.classList.remove('wave');
           if (quiet()) return;
-          var ask = waves % 3 === 1 && asked < 3;
+          var ask = waves % 3 === 1 && asked < 3 && !matchMedia('(max-width: 600px)').matches;   // not on phones: the bubble would cover the page (the robot still waves)
           if (ask) { asked++; bubble.hidden = false; root.classList.add('talk'); }                    // 2. then ask
           bubbleT = setTimeout(function () {
             bubble.hidden = true; root.classList.remove('talk');
@@ -204,6 +205,22 @@
       }, delay);
     }
     $('.rb-x').onclick = function () { store(OFF, '1'); hideBubble(); };
+
+    // a part of the page marked data-rb-avoid (the text panel of the home tour, for one) must stay readable: while the
+    // robot covers it, the robot slides off the right edge and only a sliver stays visible (a tap still opens the tutor)
+    function tuck() {
+      var on = false;
+      if (panel.hidden && bubble.hidden) {
+        var me = { left: root.offsetLeft, top: root.offsetTop };                 // where it stands untucked: offsets ignore the transform
+        me.right = me.left + root.offsetWidth; me.bottom = me.top + root.offsetHeight;
+        [].forEach.call(document.querySelectorAll('[data-rb-avoid]'), function (el) {
+          var r = el.getBoundingClientRect();
+          if (getComputedStyle(el).visibility !== 'hidden' && r.width && r.right > me.left && r.left < me.right && r.bottom > me.top && r.top < me.bottom) on = true;
+        });
+      }
+      root.classList.toggle('tuck', on);
+    }
+    addEventListener('scroll', tuck, { passive: true }); addEventListener('resize', tuck); setInterval(tuck, 500); tuck();
     showBubble(1500);
 
     // the lesson on the screen changes (lesson-quiz.js shows one lesson at a time): follow it
