@@ -428,6 +428,7 @@
         RB.label(svg, x + LABELS[i][0], y + LABELS[i][1], `q${i + 1}`, '#ffffff', 17, LABELS[i][2]);
       }
 
+      const F3 = RB.frames3d(THREE, scene);   // the same frames on the 3D model
       function update() {
         arm.setPose(q);
         scene.updateMatrixWorld(true);
@@ -480,6 +481,7 @@
         RB.shape(svg, 'circle', { cx: tip[0], cy: tip[1], r: 5, fill: '#e8eef5' });
 
         if (showAxes) RB.drawFrames(svg, frames, view, view.map, { only: frameSel.value, len: 42 });
+        F3.update(frames, frameSel.value, showAxes);
       }
 
       // ================= pick-and-place demo =================

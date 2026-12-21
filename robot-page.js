@@ -110,10 +110,12 @@ function draw(Tstd, frames) {
   const tip = P(origin(Tstd[N]));
   RB.shape(svg, 'circle', { cx: tip[0], cy: tip[1], r: 6, fill: '#e8eef5' });
   if (showAxes) RB.drawFrames(svg, frames, view, view.map, { only: frameSel.value, len: R.axisLen || 42 });
+  F3.update(frames, frameSel.value, showAxes);
 }
 
 // ================= update =================
 const listeners = [];
+const F3 = RB.frames3d(THREE, scene);   // the same frames on the 3D model
 function update() {
   if (R.beforeDraw) R.beforeDraw(q);
   arm.setPose(q);

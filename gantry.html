@@ -322,6 +322,7 @@ z0 = q1             (along the long rails)</pre>
       const origin = (T) => [T[0][3], T[1][3], T[2][3]];
       const zAxis = (T) => [T[0][2], T[1][2], T[2][2]];
 
+      const F3 = RB.frames3d(THREE, scene, { base: new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)).setPosition(0, ZH, 0) });   // the same frames on the 3D model
       function update() {
         // 3D model
         bridge.position.x = q[0];
@@ -369,6 +370,7 @@ z0 = q1             (along the long rails)</pre>
         const tip = pts[3];
         RB.shape(svg, 'circle', { cx: tip[0], cy: tip[1], r: 6, fill: '#e8eef5' });
         if (showAxes) RB.drawFrames(svg, frames, view, view.map, { only: frameSel.value });
+        F3.update(frames, frameSel.value, showAxes);
       }
 
       document.getElementById('axesBtn').addEventListener('click', (e) => {

@@ -247,6 +247,7 @@
       let showAxes = false;
       let q = [30, -30, 60];
 
+      const F3 = RB.frames3d(THREE, scene);   // the same frames on the 3D model
       function update() {
         // 3D model
         base.rotation.y = toRad(q[0]);
@@ -291,6 +292,7 @@
         });
         RB.shape(svg, 'rect', { x: O[3][0] - 8, y: O[3][1] - 8, width: 16, height: 16, fill: '#e8eef5' });
         if (showAxes) RB.drawFrames(svg, frames, view, map, { only: frameSel.value });
+        F3.update(frames, frameSel.value, showAxes);
       }
 
       document.getElementById('axesBtn').addEventListener('click', (e) => {
