@@ -202,7 +202,7 @@
   function layoutTrace() {
     const { w, h } = TR.st;
     TR.cam = camera(v(0.05, -2.5, 1.6), v(-0.22, 0.05, 0.28));
-    TR.cam.F = Math.min(w * 1.05, h * 1.4); TR.cam.cx = w * 0.5; TR.cam.cy = h * 0.5;
+    TR.cam.F = Math.min(w * (w < 600 ? 1.25 : 1.05), h * 1.45); TR.cam.cx = w * 0.5; TR.cam.cy = h * (w < 600 ? 0.42 : 0.5);
   }
   // inverse kinematics: pen tip at (x, y, z) with the pen vertical
   function ikPen(x, y, z) {
@@ -415,7 +415,7 @@
   function layoutDiag() {
     const { w, h } = DG.st;
     DG.cam = camera(v(0.7, -2.6, 1.3), v(0.48, 0.1, 0.74));
-    DG.cam.F = Math.min(w * 0.98, h * 1.2); DG.cam.cx = w * 0.5; DG.cam.cy = h * 0.5;
+    DG.cam.F = Math.min(w * (w < 600 ? 1.2 : 0.95), h * 1.2); DG.cam.cx = w * 0.5; DG.cam.cy = h * (w < 600 ? 0.36 : 0.5);
   }
   const qPlan = (k) => DG.A.map((a, i) => lerp(a, DG.B[i], k));
   function qReal(k) {
