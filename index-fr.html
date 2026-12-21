@@ -609,7 +609,30 @@ if (renderer) {
   for (const side of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.05, 0.06), orange); f.position.set(side * 0.065, 0, -0.03); tcp.add(f); fingers.push({ m: f, side }); }
   const jointMats = arm.rot.map((g) => { const h = g.children.find((c) => c.isMesh), m = h.material.clone(); h.material = m; return m; });
   arm.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  const axes = arm.frames.map((f) => { const a = new THREE.AxesHelper(0.22); a.visible = false; f.add(a); return a; });
+  // DH frames: x (red) and z (blue) of every frame, with their name (x1, z1…), drawn over the robot so that none is hidden;
+  // the base frame R0 is bigger and also shows y0 (green), so that the reader sees where the robot is measured from
+  const axisLabel = (txt, sub, col) => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
+    g.font = '700 64px system-ui, sans-serif'; g.textBaseline = 'alphabetic'; const w = g.measureText(txt).width; g.font = '700 40px system-ui, sans-serif'; const w2 = g.measureText(sub).width, x0 = (128 - w - w2) / 2;
+    g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineJoin = 'round'; g.font = '700 64px system-ui, sans-serif'; g.strokeText(txt, x0, 62); g.font = '700 40px system-ui, sans-serif'; g.strokeText(sub, x0 + w, 80);
+    g.fillStyle = col; g.font = '700 64px system-ui, sans-serif'; g.fillText(txt, x0, 62); g.font = '700 40px system-ui, sans-serif'; g.fillText(sub, x0 + w, 80);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, fog: false })); s.renderOrder = 21; return s; };
+  const AXC = { x: '#e5484d', y: '#16a34a', z: '#2f6bff' };
+  const makeFrame = (i) => {
+    const base = i === 0, len = base ? 0.42 : 0.2, g = new THREE.Group(); g.visible = false;
+    (base ? ['x', 'y', 'z'] : ['x', 'z']).forEach((k) => {
+      const dir = new THREE.Vector3(k === 'x' ? 1 : 0, k === 'y' ? 1 : 0, k === 'z' ? 1 : 0);
+      const ar = new THREE.ArrowHelper(dir, new THREE.Vector3(), len, AXC[k], len * 0.22, len * 0.13);
+      ar.traverse((o) => { if (o.material) { o.material.depthTest = false; o.material.depthWrite = false; o.material.transparent = true; o.material.fog = false; o.renderOrder = 20; } });
+      if (ar.line.material) ar.line.material.linewidth = 2;
+      g.add(ar);
+      const lb = axisLabel(k, String(i), AXC[k]); lb.position.copy(dir).multiplyScalar(len + (base ? 0.07 : 0.05)); lb.scale.set(base ? 0.13 : 0.09, base ? 0.0975 : 0.0675, 1); g.add(lb);
+    });
+    if (base) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), new THREE.MeshBasicMaterial({ color: '#111111', depthTest: false, fog: false })); o.renderOrder = 21; g.add(o);
+      const r0 = axisLabel('R', '0', '#111111'); r0.position.set(-0.09, -0.09, 0.02); r0.scale.set(0.13, 0.0975, 1); g.add(r0); }
+    return g;
+  };
+  const axes = arm.frames.map((f, i) => { const g = makeFrame(i); f.add(g); return g; });
 
   // target marker, pads and cube
   const ACC = new THREE.Color('#2f6bff');
