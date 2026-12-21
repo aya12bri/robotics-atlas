@@ -118,31 +118,69 @@
     const r3 = r2 + A3 * Math.cos(a3), z3 = z2 + A3 * Math.sin(a3);
     return [P(0, 0), P(0, H), P(r1, z1), P(r2, z2), P(r3, z3)];   // base, shoulder, elbow, wrist, tip
   }
+  // a cylinder between two points, drawn as its projected outline (convex hull of its two end circles), shaded across,
+  // with the end that faces the camera drawn on top. Everything on the arm is built from it, like in a CAD render.
+  function hull(P) {
+    P = P.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], up = [];
+    for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  const MAT = {
+    dark: { side: ['#0f1013', '#4a4e57', '#1a1c20', '#0c0d0f'], cap: '#2b2e34' },
+    orange: { side: ['#a4540a', '#ffc15a', '#e8890b', '#9a4d07'], cap: '#f39a12' },
+    blue: { side: ['#173fae', '#7fa6ff', '#2f6bff', '#1638a0'], cap: '#3b74ff' },
+    white: { side: ['#b9c0cc', '#ffffff', '#e6e9ef', '#aeb5c1'], cap: '#f4f6f9' },
+    pen: { side: ['#1638a0', '#6f97ff', '#2f6bff', '#1638a0'], cap: '#2f6bff' }
+  };
+  function cyl(ctx, cam, a, b, r, mat, opts = {}) {
+    const ax = norm(sub(b, a)), ref = Math.abs(ax.z) < 0.9 ? v(0, 0, 1) : v(1, 0, 0), u = norm(cross(ax, ref)), w = cross(ax, u), N = 28;
+    const ring = (c) => { const out = []; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, cs = Math.cos(t) * r, sn = Math.sin(t) * r; out.push(proj(cam, v(c.x + u.x * cs + w.x * sn, c.y + u.y * cs + w.y * sn, c.z + u.z * cs + w.z * sn))); } return out; };
+    const ra = ring(a), rb = ring(b), H = hull(ra.concat(rb)), pa = proj(cam, a), pb = proj(cam, b);
+    const M = MAT[mat] || MAT.dark;
+    let dx = pb.x - pa.x, dy = pb.y - pa.y; const L = Math.hypot(dx, dy), R = r * (pa.s + pb.s) / 2;
+    if (L < R * 0.25) { dx = 1; dy = 0; } else { dx /= L; dy /= L; }
+    const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2, nx = -dy, ny = dx;
+    const g = ctx.createLinearGradient(mx - nx * R, my - ny * R, mx + nx * R, my + ny * R);
+    g.addColorStop(0, M.side[0]); g.addColorStop(0.32, M.side[1]); g.addColorStop(0.6, M.side[2]); g.addColorStop(1, M.side[3]);
+    const poly = (Q) => { ctx.beginPath(); Q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); };
+    if (opts.glow) { ctx.fillStyle = opts.glow; ctx.beginPath(); ctx.arc(mx, my, R * 1.7, 0, Math.PI * 2); ctx.fill(); }
+    poly(H); ctx.fillStyle = g; ctx.fill();
+    if (isDark()) { ctx.strokeStyle = 'rgba(190,205,230,0.3)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    // the visible end: the one whose normal points to the camera
+    const ea = dot(sub(cam.eye, a), ax) < 0, cap = ea ? ra : rb, cc = ea ? pa : pb;
+    poly(cap); ctx.fillStyle = M.cap; ctx.fill();
+    if (opts.face) {            // a joint: black face with a thin coloured rim, like a motor cover
+      poly(cap.map((p) => ({ x: cc.x + (p.x - cc.x) * 0.8, y: cc.y + (p.y - cc.y) * 0.8 })));
+      const fg = ctx.createRadialGradient(cc.x - R * 0.25, cc.y - R * 0.3, R * 0.05, cc.x, cc.y, R * 0.85);
+      fg.addColorStop(0, '#3a3d44'); fg.addColorStop(1, '#101114'); ctx.fillStyle = fg; ctx.fill();
+    }
+    return { x: cc.x, y: cc.y, R, cx: mx, cy: my };
+  }
+  const add = (a, b, k = 1) => v(a.x + b.x * k, a.y + b.y * k, a.z + b.z * k);
   function drawBase(ctx, cam, base, rad) {
-    const ell = (z, rr, fill, stroke) => {
-      ctx.beginPath();
-      for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2, p = proj(cam, v(base.x + Math.cos(a) * rr, base.y + Math.sin(a) * rr, base.z + z)); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
-      ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
-    };
-    ell(0, rad * 1.05, 'rgba(0,0,0,0.18)');
-    ell(0.0, rad, '#1d1f24'); ell(0.025, rad * 0.98, ORANGE); ell(0.04, rad * 0.98, '#2a2d33'); ell(0.07, rad * 0.62, ORANGE); ell(0.085, rad * 0.6, '#30333a');
+    const Z = (z) => v(base.x, base.y, base.z + z);
+    const sh = proj(cam, base); ctx.fillStyle = 'rgba(15,23,42,0.16)'; ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 4, rad * 1.25 * sh.s, rad * 0.5 * sh.s, 0, 0, Math.PI * 2); ctx.fill();
+    cyl(ctx, cam, Z(0), Z(0.035), rad * 0.92, 'orange');
+    cyl(ctx, cam, Z(0.035), Z(0.075), rad, 'dark');
+    cyl(ctx, cam, Z(0.075), Z(0.1), rad * 0.62, 'orange');
+    cyl(ctx, cam, Z(0.1), Z(0.12), rad * 0.55, 'dark');
   }
-  function drawLink(ctx, cam, a, b, w, color) {
-    const pa = proj(cam, a), pb = proj(cam, b), lw = w * (pa.s + pb.s) / 2;
-    ctx.lineCap = 'round';
-    if (isDark()) { ctx.strokeStyle = 'rgba(190,205,230,0.35)'; ctx.lineWidth = lw + 3; ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); }   // a light rim on the dark theme
-    ctx.strokeStyle = color || '#24262b'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = lw * 0.28; ctx.beginPath(); ctx.moveTo(pa.x - lw * 0.18, pa.y - lw * 0.22); ctx.lineTo(pb.x - lw * 0.18, pb.y - lw * 0.22); ctx.stroke();
-  }
-  function drawJoint(ctx, cam, p, r, ring, opts = {}) {
-    const q = proj(cam, p), R = r * q.s;
-    if (opts.glow) { ctx.fillStyle = opts.glow; ctx.beginPath(); ctx.arc(q.x, q.y, R * 1.55, 0, Math.PI * 2); ctx.fill(); }
-    const g = ctx.createRadialGradient(q.x - R * 0.35, q.y - R * 0.4, R * 0.1, q.x, q.y, R);
-    g.addColorStop(0, opts.ringLight || '#ffc861'); g.addColorStop(1, ring);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1b1c20'; ctx.beginPath(); ctx.arc(q.x, q.y, R * 0.66, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(q.x - R * 0.15, q.y - R * 0.18, R * 0.42, 0, Math.PI * 2); ctx.fill();
-    return { x: q.x, y: q.y, R };
+  // the whole arm. pts: base, shoulder, elbow, wrist, tip; n: normal of the arm plane (the axis of the three joints)
+  function drawArm(ctx, cam, pts, yaw, o = {}) {
+    const n = v(-Math.sin(yaw), Math.cos(yaw), 0), J = (p, r, half, mat, glow) => cyl(ctx, cam, add(p, n, -half), add(p, n, half), r, mat, { face: true, glow });
+    drawBase(ctx, cam, pts[0], o.baseR || 0.22);
+    cyl(ctx, cam, add(pts[0], v(0, 0, 1), 0.1), pts[1], 0.075, 'dark');
+    // links, then the joint drums over their ends (farthest first)
+    cyl(ctx, cam, pts[1], pts[2], 0.062, 'dark');
+    cyl(ctx, cam, pts[2], pts[3], 0.055, 'dark');
+    if (o.tool) o.tool();
+    const glow = o.glow || (() => null), list = [[1, 0.115, 0.095, o.shoulder || 'blue'], [2, 0.1, 0.085, 'orange'], [3, 0.085, 0.075, 'orange']];
+    const hits = [];
+    list.map((j) => ({ j, d: dot(sub(pts[j[0]], cam.eye), cam.f) })).sort((a, b) => b.d - a.d)
+      .forEach(({ j }) => { hits[j[0] - 1] = J(pts[j[0]], j[1], j[2], j[3], glow(j[0] - 1)); });
+    return hits;
   }
   function badge(ctx, x, y, n, color, fill) {
     ctx.fillStyle = fill || '#fff'; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
@@ -155,16 +193,16 @@
   // =====================================================================
   const TR = {
     cv: $('wsTraceCv'), cam: null, st: null,
-    base: v(-0.78, 0.62, 0), dims: { H: 0.5, A1: 0.86, A2: 0.86, A3: 0.0 },
-    PW: 1.25, PD: 0.8, PEN: 0.2,                    // paper width and depth, pen length below the wrist
+    base: v(-0.95, 0.3, 0), dims: { H: 0.55, A1: 0.78, A2: 0.8, A3: 0.0 },
+    PW: 1.15, PD: 0.72, PEN: 0.3,                    // paper width and depth, pen length below the wrist
     strokes: [], path: [], ink: [], tPath: 0, idx: 0, playing: false, free: false, drawing: null, user: [], tip: null, idleTimer: 0
   };
   TR.ctx = TR.cv.getContext('2d');
   TR.st = sizer(TR.cv, () => { layoutTrace(); drawTrace(); });
   function layoutTrace() {
     const { w, h } = TR.st;
-    TR.cam = camera(v(0.25, -2.35, 1.75), v(-0.08, 0.12, 0.3));
-    TR.cam.F = Math.min(w * 1.15, h * 1.5); TR.cam.cx = w * 0.5; TR.cam.cy = h * 0.5;
+    TR.cam = camera(v(0.05, -2.5, 1.6), v(-0.22, 0.05, 0.28));
+    TR.cam.F = Math.min(w * 1.05, h * 1.4); TR.cam.cx = w * 0.5; TR.cam.cy = h * 0.5;
   }
   // inverse kinematics: pen tip at (x, y, z) with the pen vertical
   function ikPen(x, y, z) {
@@ -258,7 +296,7 @@
   }
   // strokes -> one timed path for the pen (pen-up travels between strokes)
   function buildPath(strokes) {
-    const P = [], UP = 0.07, home = v(0.1, -0.25, UP);
+    const P = [], UP = 0.07, home = v(-0.2, -0.15, UP);
     let prev = home; P.push({ p: home, down: false });
     strokes.forEach((s) => {
       const a = s[0];
@@ -273,7 +311,7 @@
     void prev; return P;
   }
   function tipAt(t) {
-    const P = TR.path; if (!P.length) return { p: v(0.1, -0.25, 0.07), i: 0 };
+    const P = TR.path; if (!P.length) return { p: v(-0.2, -0.15, 0.07), i: 0 };
     while (TR.idx < P.length - 1 && P[TR.idx + 1].t <= t) TR.idx++;
     const a = P[TR.idx], b = P[Math.min(P.length - 1, TR.idx + 1)], k = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 1;
     return { p: v(lerp(a.p.x, b.p.x, k), lerp(a.p.y, b.p.y, k), lerp(a.p.z, b.p.z, k)), down: b.down, i: TR.idx };
@@ -317,23 +355,18 @@
     TR.user.forEach((s) => line(s, 'rgba(47,107,255,0.28)', 3));
     TR.ink.forEach((s) => line(s, accent, Math.max(2.2, 3.4 * proj(cam, v(0, 0, 0)).s / 600)));
     // the arm
-    const tip = TR.tip || v(0.1, -0.25, 0.07), k = ikPen(tip.x, tip.y, tip.z), pts = armPoints(TR.base, k.yaw, k.q, TR.dims);
+    const tip = TR.tip || v(-0.2, -0.15, 0.07), k = ikPen(tip.x, tip.y, tip.z), pts = armPoints(TR.base, k.yaw, k.q, TR.dims);
     const penTop = v(pts[3].x, pts[3].y, pts[3].z - 0.02), penTip = v(tip.x, tip.y, tip.z);
     // shadow on the table
     ctx.fillStyle = 'rgba(15,23,42,0.10)'; [pts[2], pts[3]].forEach((p) => { const q = proj(cam, v(p.x + 0.04, p.y + 0.05, 0)); ctx.beginPath(); ctx.ellipse(q.x, q.y, 0.14 * q.s, 0.05 * q.s, 0, 0, Math.PI * 2); ctx.fill(); });
-    drawBase(ctx, cam, TR.base, 0.2);
-    drawLink(ctx, cam, pts[0], pts[1], 0.1);
-    drawJoint(ctx, cam, pts[1], 0.1, BLUE, { ringLight: '#7fa6ff' });
-    drawLink(ctx, cam, pts[1], pts[2], 0.085);
-    drawJoint(ctx, cam, pts[2], 0.09, ORANGE);
-    drawLink(ctx, cam, pts[2], pts[3], 0.075);
-    // pen holder and pen
-    const ht = proj(cam, pts[3]), pt = proj(cam, penTip), pm = proj(cam, v(penTip.x, penTip.y, penTip.z + 0.07));
-    ctx.lineCap = 'butt'; ctx.strokeStyle = '#e9edf3'; ctx.lineWidth = 0.035 * ht.s; ctx.beginPath(); ctx.moveTo(ht.x, ht.y); ctx.lineTo(pm.x, pm.y); ctx.stroke();
-    ctx.strokeStyle = BLUE; ctx.lineWidth = 0.03 * ht.s; ctx.beginPath(); ctx.moveTo(pm.x, pm.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
-    const hb = proj(cam, v(penTop.x, penTop.y, penTop.z - 0.05));
-    ctx.strokeStyle = ORANGE_D; ctx.lineWidth = 0.07 * ht.s; ctx.beginPath(); ctx.moveTo(ht.x, ht.y); ctx.lineTo(hb.x, hb.y); ctx.stroke();
-    drawJoint(ctx, cam, pts[3], 0.08, ORANGE);
+    const down = v(0, 0, -1), g0 = pts[3], g1 = add(g0, down, 0.13), nrm = v(-Math.sin(k.yaw), Math.cos(k.yaw), 0), side = v(Math.cos(k.yaw), Math.sin(k.yaw), 0);
+    drawArm(ctx, cam, pts, k.yaw, { shoulder: 'blue', baseR: 0.2, tool: () => {
+      cyl(ctx, cam, add(g1, down, -0.02), add(penTip, down, -0.045), 0.022, 'white');          // the pen
+      cyl(ctx, cam, add(penTip, down, -0.045), penTip, 0.014, 'pen');
+      cyl(ctx, cam, g0, add(g0, down, 0.07), 0.06, 'orange');                                  // the gripper body
+      [-1, 1].forEach((sg) => cyl(ctx, cam, add(add(g0, down, 0.06), side, sg * 0.04), add(add(g1, down, 0.01), side, sg * 0.03), 0.018, 'orange'));
+      void nrm;
+    } });
   }
   // free drawing on the sheet
   function onPaper(e) {
@@ -375,14 +408,14 @@
   const DG = {
     cv: $('wsDiagCv'), st: null, cam: null,
     base: v(0, 0, 0), dims: { H: 0.55, A1: 0.6, A2: 0.62, A3: 0.38 }, yaw: 0.32,
-    A: [1.1, -1.35, -0.95], B: [0.62, -0.4, 0.45], round: 0, bad: 0, t: 0, T: 2.4, playing: false, solved: false, score: 0, tries: 0, hits: [], flash: null, picked: null, done: false
+    A: [0.85, -1.25, -0.85], B: [0.38, -0.3, 0.5], round: 0, bad: 0, t: 0, T: 2.4, playing: false, solved: false, score: 0, tries: 0, hits: [], flash: null, picked: null, done: false
   };
   DG.ctx = DG.cv.getContext('2d');
   DG.st = sizer(DG.cv, () => { layoutDiag(); drawDiag(); });
   function layoutDiag() {
     const { w, h } = DG.st;
-    DG.cam = camera(v(0.7, -2.5, 1.15), v(0.42, 0.1, 0.62));
-    DG.cam.F = Math.min(w * 0.95, h * 1.25); DG.cam.cx = w * 0.5; DG.cam.cy = h * 0.5;
+    DG.cam = camera(v(0.7, -2.6, 1.3), v(0.48, 0.1, 0.74));
+    DG.cam.F = Math.min(w * 0.98, h * 1.2); DG.cam.cx = w * 0.5; DG.cam.cy = h * 0.5;
   }
   const qPlan = (k) => DG.A.map((a, i) => lerp(a, DG.B[i], k));
   function qReal(k) {
@@ -418,29 +451,20 @@
       ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - 12 * Math.cos(an - 0.45), b.y - 12 * Math.sin(an - 0.45)); ctx.lineTo(b.x - 12 * Math.cos(an + 0.45), b.y - 12 * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill(); }
     // shadow and base
     ctx.fillStyle = 'rgba(15,23,42,0.13)'; { const q = proj(cam, v(real[2].x, real[2].y + 0.05, 0)); ctx.beginPath(); ctx.ellipse(q.x, q.y, 0.25 * q.s, 0.06 * q.s, 0, 0, Math.PI * 2); ctx.fill(); }
-    drawBase(ctx, cam, DG.base, 0.24);
-    // the real arm (solid)
-    drawLink(ctx, cam, real[0], real[1], 0.11);
-    const hits = [];
     const glow = (j) => (DG.flash && DG.flash.j === j ? (DG.flash.ok ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.3)') : null);
-    hits[0] = drawJoint(ctx, cam, real[1], 0.11, BLUE, { ringLight: '#7fa6ff', glow: glow(0) });
-    drawLink(ctx, cam, real[1], real[2], 0.09);
-    hits[1] = drawJoint(ctx, cam, real[2], 0.1, ORANGE, { glow: glow(1) });
-    drawLink(ctx, cam, real[2], real[3], 0.08);
-    // tool: a small gripper
-    { const a = proj(cam, real[3]), b = proj(cam, real[4]), an = Math.atan2(b.y - a.y, b.x - a.x), lw = 0.07 * a.s;
-      ctx.strokeStyle = ORANGE_D; ctx.lineCap = 'butt'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(lerp(a.x, b.x, 0.7), lerp(a.y, b.y, 0.7)); ctx.stroke();
-      ctx.strokeStyle = '#2a2d33'; ctx.lineWidth = lw * 0.35; const nx = -Math.sin(an), ny = Math.cos(an);
-      [-1, 1].forEach((sgn) => { const sx = lerp(a.x, b.x, 0.7) + nx * sgn * lw * 0.45, sy = lerp(a.y, b.y, 0.7) + ny * sgn * lw * 0.45; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (b.x - a.x) * 0.3, sy + (b.y - a.y) * 0.3); ctx.stroke(); }); }
-    hits[2] = drawJoint(ctx, cam, real[3], 0.09, ORANGE, { glow: glow(2) });
+    const hits = drawArm(ctx, cam, real, DG.yaw, { shoulder: 'blue', baseR: 0.26, glow, tool: () => {
+      const d = norm(sub(real[4], real[3])), n = v(-Math.sin(DG.yaw), Math.cos(DG.yaw), 0), pr = cross(n, d), g1 = add(real[3], d, 0.2);
+      [-1, 1].forEach((sg) => cyl(ctx, cam, add(g1, pr, sg * 0.035), add(add(real[4], pr, sg * 0.03), d, 0), 0.016, 'dark'));   // the fingers
+      cyl(ctx, cam, real[3], g1, 0.065, 'orange');                                                                          // the gripper body
+    } });
     // the planned arm (ghost, dashed) on top
     const ghost = (a, b, w) => { const pa = proj(cam, a), pb = proj(cam, b), lw = w * (pa.s + pb.s) / 2, an = Math.atan2(pb.y - pa.y, pb.x - pa.x), nx = -Math.sin(an) * lw / 2, ny = Math.cos(an) * lw / 2;
       ctx.fillStyle = 'rgba(47,107,255,0.16)'; ctx.beginPath(); ctx.moveTo(pa.x + nx, pa.y + ny); ctx.lineTo(pb.x + nx, pb.y + ny); ctx.lineTo(pb.x - nx, pb.y - ny); ctx.lineTo(pa.x - nx, pa.y - ny); ctx.closePath(); ctx.fill();
       ctx.setLineDash([5, 5]); ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(pa.x + nx, pa.y + ny); ctx.lineTo(pb.x + nx, pb.y + ny); ctx.moveTo(pa.x - nx, pa.y - ny); ctx.lineTo(pb.x - nx, pb.y - ny); ctx.stroke(); ctx.setLineDash([]); };
     const gj = (p, r) => { const q = proj(cam, p); ctx.fillStyle = 'rgba(47,107,255,0.16)'; ctx.setLineDash([5, 5]); ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(q.x, q.y, r * q.s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); };
     if (Math.abs(plan[4].x - real[4].x) + Math.abs(plan[4].z - real[4].z) > 0.01) {
-      ghost(plan[1], plan[2], 0.09); ghost(plan[2], plan[3], 0.08); ghost(plan[3], plan[4], 0.06);
-      gj(plan[2], 0.1); gj(plan[3], 0.09);
+      ghost(plan[1], plan[2], 0.124); ghost(plan[2], plan[3], 0.11); ghost(plan[3], plan[4], 0.12);
+      gj(plan[2], 0.1); gj(plan[3], 0.085);
       const tp = proj(cam, plan[4]), t3 = proj(cam, plan[3]), an = Math.atan2(tp.y - t3.y, tp.x - t3.x);   // a gripper outline at the planned tool
       ctx.setLineDash([4, 4]); ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.save(); ctx.translate(tp.x, tp.y); ctx.rotate(an);
       ctx.beginPath(); ctx.moveTo(-4, -12); ctx.lineTo(10, -12); ctx.lineTo(10, -5); ctx.lineTo(4, -5); ctx.moveTo(-4, 12); ctx.lineTo(10, 12); ctx.lineTo(10, 5); ctx.lineTo(4, 5); ctx.moveTo(-4, -12); ctx.lineTo(-4, 12); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);

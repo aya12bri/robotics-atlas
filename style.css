@@ -2564,7 +2564,7 @@ body.compare { --cmpw: 1120px; }
 .ua-node.ua-object { color: var(--muted); } .ua-node.ua-method { color: var(--accent); }
 
 /* ---------- home: the workshop (the robot writes your name) and the diagnostic (find the fault), built by workshop.js ---------- */
-.scene-sec.ws-sec { min-height: 100svh; align-items: center; padding: 6rem var(--pad) 3rem; }
+.scene-sec.ws-sec { min-height: 100svh; align-items: center; padding: 6rem var(--pad) 3rem; background: var(--bg); }
 .ws { width: 100%; max-width: 1280px; margin: 0 auto; }
 .ws-head { max-width: 46rem; margin: 0 0 1.4rem; }
 .ws-eyebrow { font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.4rem; }
