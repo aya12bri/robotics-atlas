@@ -205,6 +205,22 @@
       }, delay);
     }
     $('.rb-x').onclick = function () { store(OFF, '1'); hideBubble(); };
+
+    // a part of the page marked data-rb-avoid (the text panel of the home tour, for one) must stay readable: while the
+    // robot covers it, the robot slides off the right edge and only a sliver stays visible (a tap still opens the tutor)
+    function tuck() {
+      var on = false;
+      if (panel.hidden && bubble.hidden) {
+        var me = { left: root.offsetLeft, top: root.offsetTop };                 // where it stands untucked: offsets ignore the transform
+        me.right = me.left + root.offsetWidth; me.bottom = me.top + root.offsetHeight;
+        [].forEach.call(document.querySelectorAll('[data-rb-avoid]'), function (el) {
+          var r = el.getBoundingClientRect();
+          if (getComputedStyle(el).visibility !== 'hidden' && r.width && r.right > me.left && r.left < me.right && r.bottom > me.top && r.top < me.bottom) on = true;
+        });
+      }
+      root.classList.toggle('tuck', on);
+    }
+    addEventListener('scroll', tuck, { passive: true }); addEventListener('resize', tuck); setInterval(tuck, 500); tuck();
     showBubble(1500);
 
     // the lesson on the screen changes (lesson-quiz.js shows one lesson at a time): follow it

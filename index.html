@@ -68,26 +68,26 @@
     <section class="scene-sec tour wide" id="tour">
       <div class="wrap">
         <div class="fader" id="tourFader">
-          <div class="panel fade on" data-step="1">
+          <div class="panel fade on" data-step="1" data-rb-avoid>
         <p class="step">01 / 04</p>
         <h2>Every robot is a chain of joints</h2>
         <p>Each tag is one joint. A joint turns (R) or slides (P): its value is an angle or a distance. Six joints are enough to put a tool anywhere, at any angle.</p>
         <p>The highlighted joint moves, the others wait.</p>
       </div>
-          <div class="panel fade" data-step="2">
+          <div class="panel fade" data-step="2" data-rb-avoid>
         <p class="step">02 / 04</p>
         <h2>Frames, then one table</h2>
         <p>Attach a frame to every joint: z along the joint axis, x along the common perpendicular. Four numbers per joint describe the whole robot. This is the DH table, and the angles in it are live.</p>
         <table class="dh dh-t"><thead><tr><th>i</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody id="dhBody"></tbody></table>
         <p class="dh-hint">Hover a column (or tap it) to see the two frames it links: {i−1} and {i}.</p>
       </div>
-          <div class="panel fade" data-step="3">
+          <div class="panel fade" data-step="3" data-rb-avoid>
         <p class="step">03 / 04</p>
         <h2>Say where, the robot finds how</h2>
         <p>Move your pointer. The blue marker is the target, and the robot solves its inverse kinematics on every frame to put the tool on it.</p>
         <div class="read" id="readIK"></div>
       </div>
-          <div class="panel fade" data-step="4">
+          <div class="panel fade" data-step="4" data-rb-avoid>
         <p class="step">04 / 04</p>
         <h2>Pick, carry, place</h2>
         <p>Four poses computed by the same solver: above the cube, on the cube, above the second pad, and on it. The robot pages let you take control.</p>
