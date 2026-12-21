@@ -1009,7 +1009,7 @@ if (renderer) {
         placed.push([x, y]); tg._xy = [x, y]; tg.style.transform = `translate(${x}px, ${y}px)`; tg.innerHTML = `q${i + 1} <b>${q[i].toFixed(0)}°</b>`;
       });
     }
-    if (mode === 2) thCells.forEach((c, i) => setTxt(c, 'th' + i, (q[i] + (i === 1 || i === 2 ? 90 : 0)).toFixed(1) + '°'));
+    if (mode === 2) thCells.forEach((c, i) => setTxt(c, 'th' + i, (q[i] + (i === 1 || i === 2 ? 90 : 0)).toFixed(innerWidth <= 380 ? 0 : 1) + '°'));   // very narrow screens: whole degrees, so the table fits
     if (mode === 3) setTxt(readIK, 'ik', `target  x ${lastIK.p[0].toFixed(2)}  y ${lastIK.p[1].toFixed(2)}  z ${lastIK.p[2].toFixed(2)}\nerror   ${(lastIK.posErr * 1000).toFixed(1)} mm`);
     renderer.render(scene, camera);
   }
