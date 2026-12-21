@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-page="mystery">
+  <head>
+    <!-- gtm -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56S56W3V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <!-- /gtm -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mystery robot: guess the robot from its silhouette</title>
+    <!-- seo -->
+    <meta name="description" content="A guessing game: a robot hides behind a moving silhouette. Watch how it moves, ask for clues and guess which of 16 robots it is, then see it in colour and open its page." />
+    <link rel="canonical" href="https://roboticsatlas.ayabriksine.com/mystery" />
+    <link rel="alternate" hreflang="en" href="https://roboticsatlas.ayabriksine.com/mystery" />
+    <link rel="alternate" hreflang="fr" href="https://roboticsatlas.ayabriksine.com/mystery-fr" />
+    <link rel="alternate" hreflang="x-default" href="https://roboticsatlas.ayabriksine.com/mystery" />
+    <meta property="og:locale" content="en_US" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Robotics Atlas" />
+    <meta property="og:title" content="Mystery robot: guess the robot from its silhouette" />
+    <meta property="og:description" content="A guessing game: a robot hides behind a moving silhouette. Watch how it moves, ask for clues and guess which of 16 robots it is, then see it in colour and open its page." />
+    <meta property="og:url" content="https://roboticsatlas.ayabriksine.com/mystery" />
+    <meta property="og:image" content="https://roboticsatlas.ayabriksine.com/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#2f6bff" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- /seo -->
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+    </script>
+  <script src="nav.js" defer></script></head>
+  <body>
+    <main id="mystery-app" class="ws-page wide ra-own">
+      <h1>Mystery robot</h1>
+      <p class="lead">A robot hides behind this silhouette. Watch the way it moves, ask for a clue if you need one, and guess which robot it is.</p>
+    </main>
+    <script src="dharm.js"></script>
+    <script src="robots3d.js"></script>
+    <script type="module" src="mystery.js"></script>
+  </body>
+</html>

@@ -416,7 +416,7 @@
   }
   function loadDictionaries(done) {
     // pages built in the right language by their own script have no page dictionary
-    const own = ['certificate', 'glossary', 'revision', 'exam', 'sensors', 'sandbox', 'offline', 'projects', 'about', 'review', 'components', 'automation', 'workshop'].includes(pageName);
+    const own = ['certificate', 'glossary', 'revision', 'exam', 'sensors', 'sandbox', 'offline', 'projects', 'about', 'review', 'components', 'automation', 'workshop', 'mystery'].includes(pageName);
     const files = ['i18n/fr-common.js'].concat(own ? [] : [`i18n/fr-${pageName}.js`]);
     let left = files.length;
     const fin = () => { if (--left === 0) done(); };

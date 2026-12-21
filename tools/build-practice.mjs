@@ -20,6 +20,9 @@ const I = {
   project: '<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2M4 12h16"/>',
   ops: '<path d="M4 20h16M6 20V10l4 3V10l4 3V6l4 3v11"/>',
   pen: '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M14 7l3 3"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M9.2 9.3a2 2 0 1 1 2.6 1.9c-.5.2-.8.6-.8 1.1v.4M11 14.6v.1"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/>',
+  bug: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9 5l1.5 2M15 5l-1.5 2M4 12h3M17 12h3M4.5 17.5L7 16M19.5 17.5L17 16M4.5 7.5L7 9M19.5 7.5L17 9"/>',
   wire: '<rect x="3" y="4" width="6" height="7" rx="1.5"/><rect x="15" y="13" width="6" height="7" rx="1.5"/><path d="M9 7.5h3a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2"/>'
 };
 const LV = [['Beginner', 'Débutant'], ['Intermediate', 'Intermédiaire'], ['Advanced', 'Avancé']];
@@ -27,8 +30,9 @@ const LV = [['Beginner', 'Débutant'], ['Intermediate', 'Intermédiaire'], ['Adv
 // preview: a picture name in thumbs/ (practice-<name>.jpg and -dark.jpg), 'code' (a small Python window) or 'projects' (two robots)
 const STEPS = [
   ['discover', ['Discover by playing', 'Découvrir en jouant'], ['Nothing to install and nothing to know: move robots in 3D and see how they work.', 'Rien à installer, rien à savoir : faites bouger des robots en 3D et voyez comment ils marchent.'], [
+    ['workshop.html', 'pen', '#0f9f8f', ['Robot artist', 'Robot artiste'], ['Write your first name or draw a shape. Watch the robot copy every stroke on the sheet, with every angle it computes.', 'Écrivez votre prénom ou tracez une forme. Regardez le robot reproduire chaque trait sur la feuille, avec chaque angle qu\'il calcule.'], 1, 5, 'workshop', 1],
+    ['mystery.html', 'search', '#7c3aed', ['Mystery robot', 'Robot mystère'], ['Which robot hides behind this silhouette? Watch the way it moves before you answer.', 'Quel robot se cache derrière cette silhouette ? Observez sa façon de bouger avant de répondre.'], 1, 3, 'mystery', 1],
     ['build.html', 'build', '#2f6bff', ['Build your first robot', 'Construire votre premier robot'], ['Choose a robot, assemble it in 3D piece by piece, move each joint and see what it does. The best place to start.', 'Choisissez un robot, assemblez-le en 3D pièce par pièce, bougez chaque articulation et voyez ce qu\'elle fait. Le meilleur point de départ.'], 1, 20, 'build'],
-    ['workshop.html', 'pen', '#f59e0b', ['The robot writes your name', 'Le robot écrit votre prénom'], ['Watch an arm write your name and see every angle it computes, live. Change the arm, export the program, then find the fault of a broken arm.', 'Regardez un bras écrire votre prénom et voyez chaque angle qu\'il calcule, en direct. Modifiez le bras, exportez le programme, puis trouvez la panne d\'un bras défectueux.'], 1, 15, 'workshop'],
     ['wheels.html#wlab', 'wheel', '#f5963a', ['Wheel lab', 'Laboratoire des roues'], ['Push each wheel type in 3D: fixed, castor, steered, omni, Mecanum, ball and tracks.', 'Poussez chaque type de roue en 3D : fixe, folle, orientable, omni, Mecanum, sphérique et chenilles.'], 1, 15, 'wheels'],
     ['articulated.html#uses', 'ops', '#ff5a5f', ['Industrial operations in 3D', 'Opérations industrielles en 3D'], ['Watch a robot palletise, pack, label and inspect, in a cell with its safety fence.', 'Regardez un robot palettiser, encaisser, étiqueter et contrôler, dans une cellule avec sa barrière de sécurité.'], 1, 15, 'ops']
   ]],
@@ -36,7 +40,7 @@ const STEPS = [
     ['sandbox.html', 'code', '#6d5dfc', ['Programming sandbox', 'Bac à sable de programmation'], ['Program a SCARA or a 6-axis robot in 3D: moves, loops, pick and place.', 'Programmez un SCARA ou un robot 6 axes en 3D : déplacements, boucles, prise et dépose.'], 2, 30, 'sandbox'],
     ['sensors.html', 'sensor', '#2e9e5b', ['Sensor test bench', 'Banc d\'essai des capteurs'], ['Ten sensors live: encoder, IMU, lidar, camera, ultrasonic, GNSS, force, infrared, compass and limit switch. See what each one measures and how it fails.', 'Dix capteurs en direct : codeur, centrale inertielle, lidar, caméra, ultrason, GNSS, effort, infrarouge, boussole et fin de course. Voyez ce que chacun mesure et comment il se trompe.'], 2, 30, 'sensors'],
     ['anatomy-drives.html', 'drive', '#1fb5c9', ['Drive 8 mobile robots', 'Conduire 8 robots mobiles'], ['Differential, Ackermann, omni, Mecanum and more: drive each one with the keyboard.', 'Différentiel, Ackermann, omni, Mecanum et d\'autres : conduisez chacun au clavier.'], 2, 20, 'drives']
-  ]],
+  ], { href: 'workshop.html#diagnostic', c: '#dc2626', pv: 'diagnostic', k: ['New · diagnostic', 'Nouveau · diagnostic'], t: ['Find the fault', 'Trouvez la panne'], d: ['Compare the motion of the arm with the planned path. Which joint is at fault?', 'Comparez le mouvement du bras à la trajectoire prévue. Quelle articulation est en panne ?'], lv: 2, min: 10, x: ['3 faults', '3 pannes'], go: ['Start the diagnosis', 'Lancer le diagnostic'] }],
   ['labs', ['Experiment: interactive labs', 'Expérimenter : labos interactifs'], ['Turn the knobs and watch: a PID loop, a Kalman filter, path planners, singularities. Each lab comes from a lesson, linked below it.', 'Tournez les boutons et regardez : une boucle PID, un filtre de Kalman, des planificateurs, des singularités. Chaque labo vient d\'une leçon, indiquée en dessous.'], [
     { w: 'pid', t: ['Tune a PID controller', 'Régler un correcteur PID'], d: ['Move Kp, Ki and Kd and watch the joint reach its target: overshoot, oscillation, slow rise, static error.', 'Bougez Kp, Ki et Kd et regardez la liaison atteindre sa consigne : dépassement, oscillation, montée lente, erreur statique.'], href: 'learn-control.html#l4', lesson: ['Dynamics and control, lesson 4: feedback and PID', 'Dynamique et commande, leçon 4 : asservissement et PID'], lv: 2, min: 15 },
     { w: 'gravity', t: ['Gravity on one link', 'La gravité sur un segment'], d: ['Change the angle, the mass and the length: see the torque the motor must give to hold the arm.', 'Changez l\'angle, la masse et la longueur : voyez le couple que le moteur doit fournir pour tenir le bras.'], href: 'learn-control.html#l1', lesson: ['Dynamics and control, lesson 1: dynamics', 'Dynamique et commande, leçon 1 : dynamique'], lv: 2, min: 10 },
@@ -62,8 +66,8 @@ const PREVIEW = {
   projects: `<span class="px-duo">${pic('robot-arm')}</span><span class="px-duo">${pic('anatomy-mobile')}</span>`
 };
 const ICON = (k) => `<span class="px-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg></span>`;
-const card = ([href, icon, c, n, d, lv, min, pv], feat) => `<a class="px-card${feat ? ' px-feat' : ''}" href="${href}" style="--c:${c}">
-          <span class="px-img">${PREVIEW[pv] || pic('practice-' + pv)}</span>
+const card = ([href, icon, c, n, d, lv, min, pv, nw], feat) => `<a class="px-card${feat ? ' px-feat' : ''}" href="${href}" style="--c:${c}">
+          <span class="px-img">${PREVIEW[pv] || pic('practice-' + pv)}${nw ? `<span class="px-new">${tx('New', 'Nouveau')}</span>` : ''}</span>
           <span class="px-body">
             <span class="px-top">${ICON(icon)}<span class="px-meta"><i class="pr-lv l${lv}"><b></b><b></b><b></b></i><em>${tx(...LV[lv - 1])}</em><span>${dur(min)}</span></span></span>
             <b class="px-t">${tx(...n)}</b>
@@ -71,7 +75,32 @@ const card = ([href, icon, c, n, d, lv, min, pv], feat) => `<a class="px-card${f
             <span class="px-go"><em>${tx('Open', 'Ouvrir')}</em> <span aria-hidden="true">→</span></span>
           </span>
         </a>`;
-const total = STEPS.reduce((a, s) => a + s[3].length, 0);
+// a wide card at the top of a part, for a new tool that belongs to another page
+const banner = (b) => `<a class="px-banner" href="${b.href}" style="--c:${b.c}">
+        <span class="px-bimg">${pic('practice-' + b.pv)}</span>
+        <span class="px-bbody">
+          <span class="px-bk">${tx(...b.k)}</span>
+          <b class="px-t">${tx(...b.t)}</b>
+          <span class="px-d">${tx(...b.d)}</span>
+          <span class="px-bmeta"><em>${tx(...LV[b.lv - 1])}</em><span>${dur(b.min)}</span><span>${tx(...b.x)}</span></span>
+        </span>
+        <span class="px-btn"><em>${tx(...b.go)}</em> <span aria-hidden="true">→</span></span>
+      </a>`;
+const count = (s) => s[3].length + (s[4] ? 1 : 0);
+const total = STEPS.reduce((a, s) => a + count(s), 0);
+// the challenge of the day: one of these, a new one each day (the same for everybody on a given date). The page is
+// written with the first one; the small script at the bottom puts the one of the day (texts in both languages).
+const DAILY = [
+  { href: 'mystery.html', pv: 'mystery', min: 3, t: ['Score 10 points at Mystery robot', 'Faites 10 points au Robot mystère'], d: ['Five robots in silhouette: recognise them by the way they move, with as few clues as you can.', 'Cinq robots en silhouette : reconnaissez-les à leur façon de bouger, avec le moins d\'indices possible.'] },
+  { href: 'workshop.html#diagnostic', pv: 'diagnostic', min: 5, t: ['Find the three faults', 'Trouvez les trois pannes'], d: ['A joint misbehaves: compare the real arm with the planned one and click the joint at fault.', 'Une articulation se comporte mal : comparez le vrai bras au bras prévu et cliquez sur l\'articulation en cause.'] },
+  { href: 'workshop.html', pv: 'workshop', min: 3, t: ['Make the robot write your name', 'Faites écrire votre prénom au robot'], d: ['Then shorten the arm and find the letters it can no longer reach.', 'Puis raccourcissez le bras et trouvez les lettres qu\'il ne peut plus atteindre.'] },
+  { href: 'wheels.html#wlab', pv: 'wheels', min: 3, t: ['Find the wheels that roll sideways', 'Trouvez les roues qui roulent de côté'], d: ['Push each wheel in 3D: which ones can move sideways without sliding?', 'Poussez chaque roue en 3D : lesquelles avancent de côté sans glisser ?'] },
+  { href: 'anatomy-drives.html', pv: 'drives', min: 3, t: ['Drive the Mecanum robot sideways', 'Faites rouler le robot Mecanum en crabe'], d: ['Move it sideways without turning, then look at which way each wheel turns.', 'Déplacez-le de côté sans tourner, puis regardez dans quel sens tourne chaque roue.'] },
+  { href: 'sensors.html', pv: 'sensors', min: 5, t: ['Fool the lidar', 'Piégez le lidar'], d: ['Put glass and a black object in front of it, and watch the points that go missing.', 'Placez une vitre et un objet noir devant lui, et regardez les points qui disparaissent.'] },
+  { href: 'sandbox.html', pv: 'sandbox', min: 5, t: ['Program a pick and place', 'Programmez une prise et dépose'], d: ['Write a short program that carries a part from one place to another with the SCARA robot.', 'Écrivez un court programme qui porte une pièce d\'un endroit à un autre avec le robot SCARA.'] },
+  { href: 'build.html', pv: 'build', min: 5, t: ['Assemble a robot piece by piece', 'Assemblez un robot pièce par pièce'], d: ['Choose a robot, put each part in its place, then move every joint.', 'Choisissez un robot, mettez chaque pièce à sa place, puis bougez chaque articulation.'] }
+];
+const D0 = DAILY[0];
 const html = `<!DOCTYPE html>
 <html>
   <head>
@@ -82,16 +111,28 @@ const html = `<!DOCTYPE html>
   <script src="nav.js" defer></script></head>
   <body class="practice">
     <header class="px-hero">
-      <span class="px-kicker">${tx('Hands-on', 'Pratique')}</span>
-      <h1>${tx('Practise', 'Pratiquer')}</h1>
-      <p class="lead">${tx('Learn robotics by doing: build a robot, program it, drive it, then code a real one. Every tool runs in the browser.', 'Apprenez la robotique en faisant : construisez un robot, programmez-le, pilotez-le, puis codez-en un vrai. Tous les outils marchent dans le navigateur.')}</p>
+      <div class="px-hero-top">
+        <div class="px-intro">
+          <span class="px-kicker">${tx('Hands-on', 'Pratique')}</span>
+          <h1>${tx('Practise', 'Pratiquer')}</h1>
+          <p class="lead">${tx('Learn robotics by doing: build a robot, program it, drive it, then code a real one. Every tool runs in the browser.', 'Apprenez la robotique en faisant : construisez un robot, programmez-le, pilotez-le, puis codez-en un vrai. Tous les outils marchent dans le navigateur.')}</p>
+          <p class="px-facts"><span>${total} <em>${tx('tools', 'outils')}</em></span><span>${tx('free', 'gratuit')}</span><span>${tx('nothing to install', 'rien à installer')}</span><span>${tx('beginner to advanced', 'du débutant à l\'avancé')}</span></p>
+        </div>
+        <aside class="px-daily" id="pxDaily" aria-labelledby="pxDailyT">
+          <span class="px-dimg" data-img>${pic('practice-' + D0.pv)}</span>
+          <span class="px-dk"><svg viewBox="0 0 24 24" aria-hidden="true">${I.target}</svg><span>${tx('Challenge of the day', 'Défi du jour')}</span> · <span data-min>${D0.min} min</span></span>
+          <b class="px-dt" id="pxDailyT" data-t>${tx(...D0.t)}</b>
+          <p class="px-dd" data-d>${tx(...D0.d)}</p>
+          <a class="px-btn" data-href href="${D0.href}"><em>${tx('Take the challenge', 'Relever le défi')}</em> <span aria-hidden="true">→</span></a>
+        </aside>
+      </div>
       <ol class="px-steps">
-${STEPS.map(([id, h, , list], k) => `        <li><a href="#${id}"><b>${k + 1}</b><span>${tx(...h)}</span><small>${list.length} <em>${tx('tools', 'outils')}</em></small></a></li>`).join('\n')}
+${STEPS.map((s, k) => `        <li><a href="#${s[0]}"><b>${k + 1}</b><span>${tx(...s[1])}</span><small>${count(s)} <em>${tx('tools', 'outils')}</em></small></a></li>`).join('\n')}
       </ol>
-      <p class="px-facts"><span>${total} <em>${tx('tools', 'outils')}</em></span><span>${tx('free', 'gratuit')}</span><span>${tx('nothing to install', 'rien à installer')}</span><span>${tx('beginner to advanced', 'du débutant à l\'avancé')}</span></p>
     </header>
-${STEPS.map(([id, h, p, list], k) => `    <section class="px-step" id="${id}">
+${STEPS.map(([id, h, p, list, bn], k) => `    <section class="px-step" id="${id}">
       <div class="px-head"><span class="px-num">${String(k + 1).padStart(2, '0')}</span><div><h2>${tx(...h)}</h2><p>${tx(...p)}</p></div></div>
+      ${bn ? banner(bn) : ''}
       ${list[0] && list[0].w ? `<div class="px-labs">
         ${list.map((L) => `<article class="px-lab" id="lab-${L.w}">
           <header><b class="px-t">${tx(...L.t)}</b><span class="px-meta"><i class="pr-lv l${L.lv}"><b></b><b></b><b></b></i><em>${tx(...LV[L.lv - 1])}</em><span>${dur(L.min)}</span></span></header>
@@ -110,9 +151,12 @@ ${STEPS.map(([id, h, p, list], k) => `    <section class="px-step" id="${id}">
       (function () {
         var steps = [].slice.call(document.querySelectorAll('.px-step')), cards = [].slice.call(document.querySelectorAll('.px-steps a'));
         function show(id, scroll) {
+          var inner = id && !steps.some(function (s) { return s.id === id; }) && document.getElementById(id), host = inner && inner.closest('.px-step');
+          if (host) id = host.id;                                          // an anchor inside a part (a lab: #lab-pid): open its part, then go to it
           if (!steps.some(function (s) { return s.id === id; })) id = steps[0].id;
           steps.forEach(function (s) { s.hidden = s.id !== id; });
           cards.forEach(function (a) { var on = a.getAttribute('href') === '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+          if (host) { setTimeout(function () { inner.scrollIntoView({ block: 'start' }); }, 50); return; }
           if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
           if (scroll) { var top = document.querySelector('.px-steps').getBoundingClientRect().top + window.scrollY - 100; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
         }
@@ -122,6 +166,16 @@ ${STEPS.map(([id, h, p, list], k) => `    <section class="px-step" id="${id}">
         }, true);
         window.addEventListener('hashchange', function () { show(location.hash.slice(1), false); });
         show(location.hash.slice(1), false);
+      })();
+      // the challenge of the day: the same for everybody on a given date (local day number), a new one each day
+      (function () {
+        var D = ${JSON.stringify(DAILY.map((c) => ({ h: c.href, p: c.pv, m: c.min, t: c.t, d: c.d })))};
+        var fr = (document.documentElement.lang || '').slice(0, 2) === 'fr', now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+        var c = D[((day % D.length) + D.length) % D.length], box = document.getElementById('pxDaily'); if (!box) return;
+        var q = function (s) { return box.querySelector(s); }, ix = fr ? 1 : 0;
+        q('[data-t]').textContent = c.t[ix]; q('[data-d]').textContent = c.d[ix]; q('[data-min]').textContent = c.m + ' min';
+        var h = c.h; if (location.pathname.slice(-8) === '-fr.html') h = h.replace('.html', '-fr.html'); q('[data-href]').setAttribute('href', h);
+        var im = q('[data-img]').querySelectorAll('img'); im[0].src = 'thumbs/practice-' + c.p + '.jpg'; im[1].src = 'thumbs/practice-' + c.p + '-dark.jpg';
       })();
     </script>
   </body>
