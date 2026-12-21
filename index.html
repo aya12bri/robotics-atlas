@@ -613,6 +613,7 @@ if (renderer) {
     const w = put(s, 'bold 46px ui-monospace, monospace', 34, 44); put(String(n), 'bold 30px ui-monospace, monospace', 34 + w + 1, 54);   // x then the frame number, as a subscript
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, fog: false, transparent: true })); sp.scale.set(0.12, 0.06, 1); sp.renderOrder = 1001; return sp; };
   const AXC = [['x', '#ff5a5a', new THREE.Vector3(1, 0, 0)], ['y', '#4cd964', new THREE.Vector3(0, 1, 0)], ['z', '#4da3ff', new THREE.Vector3(0, 0, 1)]];
+  const axLabels = [];
   const axes = arm.frames.map((f, n) => {
     const a = new THREE.Group(), L = 0.2; a.visible = false;
     for (const [s, col, d] of AXC) {
@@ -620,7 +621,7 @@ if (renderer) {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, L, 6), m), tip = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 10), m);
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
       shaft.quaternion.copy(q); shaft.position.copy(d).multiplyScalar(L / 2); tip.quaternion.copy(q); tip.position.copy(d).multiplyScalar(L + 0.0175);
-      shaft.renderOrder = tip.renderOrder = 1000; const t = letter(s, n, col); t.position.copy(d).multiplyScalar(L + 0.07);
+      shaft.renderOrder = tip.renderOrder = 1000; const t = letter(s, n, col); t.position.copy(d).multiplyScalar(L + 0.07); t.userData.off = [0, 0]; axLabels.push(t);
       a.add(shaft, tip, t);
     }
     f.add(a); return a;
@@ -951,6 +952,31 @@ if (renderer) {
     cube.visible = mode === 4;
     // frames and tags
     axes.forEach((a, i) => { a.visible = mode === 2; });
+    // the wrist frames share almost the same point, so their labels would pile up: push overlapping labels apart on screen
+    if (mode === 2) {
+      const H = renderer.domElement.clientHeight, W = renderer.domElement.clientWidth, foc = H / 2 / Math.tan((camera.fov * Math.PI) / 360);
+      const P = axLabels.map((t) => { t.getWorldPosition(v3); const dist = v3.distanceTo(camera.position); v3.project(camera);
+        return { t, x: ((v3.x + 1) / 2) * W, y: ((1 - v3.y) / 2) * H, ph: (t.scale.y * foc) / dist, dx: 0, dy: 0 }; });
+      const R = tagEls.filter((tg) => tg._xy).map((tg) => [tg._xy[0], tg._xy[1], tg.offsetWidth, tg.offsetHeight]);   // the q tags, placed last frame
+      for (let it = 0; it < 12; it++) {
+        for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+          const A = P[a], B = P[b], bw = 0.8 * (A.ph + B.ph), bh = 0.6 * (A.ph + B.ph);   // a label box, with a margin: 1.6 × 1.2 sprite heights
+          let ex = (B.x + B.dx) - (A.x + A.dx), ey = (B.y + B.dy) - (A.y + A.dy);
+          const ox = bw - Math.abs(ex), oy = bh - Math.abs(ey); if (ox <= 0 || oy <= 0) continue;
+          if (ex === 0 && ey === 0) { ex = a % 2 ? 1 : -1; ey = 1; }
+          if (ox / bw < oy / bh) { const s = Math.sign(ex) * ox * 0.5; A.dx -= s; B.dx += s; } else { const s = Math.sign(ey) * oy * 0.5; A.dy -= s; B.dy += s; }
+        }
+        for (const p of P) for (const [rx, ry, rw, rh] of R) {                       // and off the q tags, which do not move
+          const hw = 0.8 * p.ph, hh = 0.6 * p.ph, cx = p.x + p.dx, cy = p.y + p.dy;
+          if (cx + hw <= rx || cx - hw >= rx + rw || cy + hh <= ry || cy - hh >= ry + rh) continue;
+          const L = [rx - (cx + hw), rx + rw - (cx - hw), ry - (cy + hh), ry + rh - (cy - hh)], m = [0, 1, 2, 3].reduce((u, v) => (Math.abs(L[v]) < Math.abs(L[u]) ? v : u));
+          if (m < 2) p.dx += L[m]; else p.dy += L[m];                                    // the shortest way out
+        }
+      }
+      const k = 1 - Math.exp(-dt * 10);
+      for (const p of P) { const o = p.t.userData.off; o[0] += (p.dx - o[0]) * k; o[1] += (p.dy - o[1]) * k;
+        p.t.center.set(0.5 - o[0] / (2 * p.ph), 0.5 + o[1] / p.ph); }                   // the sprite is twice as wide as it is high
+    }
     jointMats.forEach((m, i) => m.color.set(mode === 1 && i === hl ? '#2f6bff' : '#ff9f43'));
     {
       const on = mode === 1 || mode === 2, placed = [];
@@ -961,7 +987,7 @@ if (renderer) {
         let x = ((v3.x + 1) / 2) * innerWidth + 14, y = ((1 - v3.y) / 2) * innerHeight - 12;
         // several joints share the same point (q2 and q3, q4 q5 and q6): move a tag down until it no longer covers another one
         for (let k = 0; k < 8 && placed.some((p) => Math.abs(p[0] - x) < 78 && Math.abs(p[1] - y) < 24); k++) y += 24;
-        placed.push([x, y]); tg.style.transform = `translate(${x}px, ${y}px)`; tg.innerHTML = `q${i + 1} <b>${q[i].toFixed(0)}°</b>`;
+        placed.push([x, y]); tg._xy = [x, y]; tg.style.transform = `translate(${x}px, ${y}px)`; tg.innerHTML = `q${i + 1} <b>${q[i].toFixed(0)}°</b>`;
       });
     }
     if (mode === 2) thCells.forEach((c, i) => setTxt(c, 'th' + i, (q[i] + (i === 1 || i === 2 ? 90 : 0)).toFixed(1) + '°'));
